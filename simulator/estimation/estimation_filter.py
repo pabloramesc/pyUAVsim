@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-from simulator.sensors.sensor_reading import SensorReadings
+from simulator.sensors.sensor_reading import StandardSensorReadings
 from simulator.utils.types import FloatLike
 
 import numpy as np
@@ -50,5 +50,5 @@ class EstimationFilter(ABC):
         self.dt = dt
 
     @abstractmethod
-    def update(self, readings: SensorReadings) -> EstimatedState:
+    def update(self, readings: StandardSensorReadings) -> EstimatedState:
         pass

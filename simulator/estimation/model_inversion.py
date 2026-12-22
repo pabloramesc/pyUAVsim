@@ -1,6 +1,6 @@
 import numpy as np
 from .estimation_filter import EstimationFilter, EstimatedState
-from ..sensors.sensor_reading import SensorReadings
+from ..sensors.sensor_reading import StandardSensorReadings
 from .alpha_filter import AlphaFilter
 from ..math.angles import wrap_angle_2pi
 
@@ -23,7 +23,7 @@ class ModelInversionFilter(EstimationFilter):
         self.compass_lpf = AlphaFilter(tau=0.2, dt=dt)
         self.gps_lpf = AlphaFilter(tau=0.0, dt=dt)
 
-    def update(self, readings: SensorReadings) -> EstimatedState:
+    def update(self, readings: StandardSensorReadings) -> EstimatedState:
         """Update the estimated state based on new sensor readings."""
 
         # --- Gyroscope: estimate body angular rates ---

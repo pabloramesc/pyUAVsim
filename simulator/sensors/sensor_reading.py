@@ -15,7 +15,7 @@ class SensorReading:
 
 
 @dataclass
-class SensorReadings:
+class StandardSensorReadings:
     accel: SensorReading
     gyro: SensorReading
     baro: SensorReading

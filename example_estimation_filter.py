@@ -8,7 +8,7 @@ https://opensource.org/licenses/MIT
 import tqdm
 import numpy as np
 from simulator.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
-from simulator.sensors.sensor_system import SensorSystem
+from simulator.sensors.sensor_system import StandardSensorSystem
 from simulator.estimation.model_inversion import ModelInversionFilter
 
 params_file = r"config/aerosonde_parameters.yaml"
@@ -18,7 +18,7 @@ dt = 0.01
 uav = AircraftDynamics(dt, aerosonde_params, use_quat=True)
 x_trim, delta_trim = uav.trim(Va=25.0, R_orb=100.0, gamma=np.deg2rad(10.0))
 
-sensors = SensorSystem()
+sensors = StandardSensorSystem()
 
 filter = ModelInversionFilter(dt)
 

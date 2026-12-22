@@ -6,10 +6,10 @@ from .compass import Compass, CompassParams
 from .gps import GPS, GPSParams
 from .gyro import Gyro, GyroParams
 from .sensor import Sensor
-from .sensor_reading import SensorReadings
+from .sensor_reading import StandardSensorReadings
 
 
-class SensorSystem:
+class StandardSensorSystem:
     def __init__(
         self,
         acc_params: AccelParams | None = None,
@@ -54,12 +54,12 @@ class SensorSystem:
         for sensor in self.sensors:
             sensor.reset()
 
-    def update(self, state: AircraftState, dt: float) -> SensorReadings:
+    def update(self, state: AircraftState, dt: float) -> StandardSensorReadings:
         """Sample the current aircraft state and advance the sensor clock."""
         if not 0.0 < dt < float("inf"):
             raise ValueError("dt must be finite and positive.")
 
-        readings = SensorReadings(
+        readings = StandardSensorReadings(
             accel=self.acc.update(state, self.t),
             gyro=self.gyr.update(state, self.t),
             baro=self.baro.update(state, self.t),

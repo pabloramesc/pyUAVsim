@@ -3,7 +3,7 @@ import pytest
 
 from simulator.aircraft.aircraft_state import AircraftState
 from simulator.sensors.compass import Compass, CompassParams
-from simulator.sensors.sensor_system import SensorSystem
+from simulator.sensors.sensor_system import StandardSensorSystem
 
 
 def aircraft_state(heading: float = 0.0) -> AircraftState:
@@ -14,7 +14,7 @@ def aircraft_state(heading: float = 0.0) -> AircraftState:
 
 
 def test_update_samples_explicit_state_at_current_time():
-    sensors = SensorSystem(compass_params=CompassParams(
+    sensors = StandardSensorSystem(compass_params=CompassParams(
         sample_rate=10.0, bias=0.0, accuracy=0.0
     ))
     sensors.reset(t=2.0)
@@ -33,7 +33,7 @@ def test_update_samples_explicit_state_at_current_time():
 
 
 def test_sensor_sample_rates_and_freshness():
-    sensors = SensorSystem()
+    sensors = StandardSensorSystem()
     state = aircraft_state()
 
     counts = dict.fromkeys(("accel", "gyro", "baro", "airspeed", "compass", "gps"), 0)
@@ -89,7 +89,7 @@ def test_delay_longer_than_sample_period():
 
 
 def test_reset_restarts_clock_and_clears_sensor_history():
-    sensors = SensorSystem()
+    sensors = StandardSensorSystem()
     state = aircraft_state()
     sensors.update(state, dt=0.1)
     sensors.update(state, dt=0.1)
