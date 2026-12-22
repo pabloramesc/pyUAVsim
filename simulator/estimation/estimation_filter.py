@@ -6,26 +6,25 @@ from numpy.typing import NDArray
 
 from simulator.math.kinematics import euler_kinematics
 from simulator.sensors.sensor_reading import StandardSensorReadings
-from simulator.utils.types import FloatLike
 
 
 @dataclass
 class EstimatedState:
     """Flight variables estimated from the available sensor measurements."""
 
-    roll: FloatLike
-    pitch: FloatLike
-    yaw: FloatLike
-    p: FloatLike
-    q: FloatLike
-    r: FloatLike
-    airspeed: FloatLike
-    altitude: FloatLike  # Barometric altitude estimate (m)
-    pn: FloatLike
-    pe: FloatLike
-    pd: FloatLike
-    groundspeed: FloatLike  # Horizontal ground speed (m/s)
-    course_angle: FloatLike
+    roll: float
+    pitch: float
+    yaw: float
+    p: float
+    q: float
+    r: float
+    airspeed: float
+    altitude: float  # Barometric altitude estimate (m)
+    pn: float
+    pe: float
+    pd: float
+    groundspeed: float  # Horizontal ground speed (m/s)
+    course_angle: float
 
     @property
     def ned_position(self) -> NDArray[np.floating]:

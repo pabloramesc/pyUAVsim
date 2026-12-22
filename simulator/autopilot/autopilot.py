@@ -122,12 +122,15 @@ class Autopilot:
     def run_fbw_mode(
         self, dt: float, state: AircraftState, joystick: ControlDeltas
     ) -> ControlDeltas:
-        pass
+        # TODO: Implement fly-by-wire control.
+        raise NotImplementedError("Fly-by-wire mode is not implemented.")
 
     def run_cruise_mode(
         self, dt: float, state: AircraftState, joystick: ControlDeltas
     ) -> ControlDeltas:
-        pass
+        # TODO: Implement cruise control.
+        raise NotImplementedError("Cruise mode is not implemented.")
 
     def run_auto_mode(self, dt: float, state: AircraftState) -> ControlDeltas:
-        pass
+        # TODO: Implement automatic mode dispatch.
+        raise NotImplementedError("Automatic mode is not implemented.")
