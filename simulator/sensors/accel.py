@@ -13,7 +13,7 @@ from simulator.aircraft.aircraft_state import AircraftState
 from simulator.environment.constants import EARTH_GRAVITY_CONSTANT as g
 from simulator.sensors.noise_models import get_white_noise
 from simulator.sensors.sensor import Sensor, SensorParams
-from simulator.sensors.signal_simulation import digitalize, saturate
+from simulator.sensors.signal import digitalize, saturate
 
 
 @dataclass
@@ -45,9 +45,7 @@ class AccelParams(SensorParams):
 
 
 class Accel(Sensor):
-    def __init__(
-        self, params: AccelParams, name: str = "acc"
-    ) -> None:
+    def __init__(self, params: AccelParams, name: str = "acc") -> None:
         super().__init__(
             params,
             name=name,

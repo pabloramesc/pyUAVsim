@@ -1,11 +1,11 @@
-import numpy as np
-
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from simulator.aircraft.aircraft_state import AircraftState
-from simulator.sensors.sensor import Sensor, SensorParams
 from simulator.sensors.noise_models import get_white_noise
-from simulator.sensors.signal_simulation import saturate, digitalize
+from simulator.sensors.sensor import Sensor, SensorParams
+from simulator.sensors.signal import digitalize, saturate
 
 
 @dataclass
@@ -37,10 +37,7 @@ class GyroParams(SensorParams):
 
 
 class Gyro(Sensor):
-
-    def __init__(
-        self, params: GyroParams, name: str = "gyr"
-    ) -> None:
+    def __init__(self, params: GyroParams, name: str = "gyr") -> None:
         super().__init__(
             params,
             name=name,

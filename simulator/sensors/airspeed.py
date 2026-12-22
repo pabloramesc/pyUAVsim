@@ -5,7 +5,7 @@ import numpy as np
 from simulator.aircraft.aircraft_state import AircraftState
 from simulator.environment.isa import isa_density
 from simulator.sensors.sensor import Sensor, SensorParams
-from simulator.sensors.signal_simulation import saturate
+from simulator.sensors.signal import saturate
 
 
 @dataclass
@@ -34,10 +34,7 @@ class AirspeedParams(SensorParams):
 
 
 class Airspeed(Sensor):
-
-    def __init__(
-        self, params: AirspeedParams, name: str = "asp"
-    ) -> None:
+    def __init__(self, params: AirspeedParams, name: str = "asp") -> None:
         super().__init__(
             params,
             name=name,
