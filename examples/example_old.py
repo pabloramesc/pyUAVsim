@@ -7,8 +7,12 @@
 
 import time
 
-from simulator.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
-from simulator.autopilot import Autopilot
+from simulator.aircraft import (
+    AircraftDynamics,
+    ControlDeltas,
+    load_airframe_parameters_from_yaml,
+)
+from simulator.autopilot import Autopilot, AutopilotConfig
 from simulator.autopilot.mission_control import MissionControl
 from simulator.autopilot.waypoints import load_waypoints_from_txt
 from simulator.cli.sim_console_old import SimConsoleOld as SimConsole
@@ -21,11 +25,14 @@ dt = 0.01
 uav = AircraftDynamics(dt, aerosonde_params, use_quat=True)
 x_trim, delta_trim = uav.trim(Va=25.0)
 
-autopilot = Autopilot(dt, aerosonde_params, uav.state)
+config = AutopilotConfig()
+trim_control = ControlDeltas(delta_trim)
+config.calculate_control_gains(aerosonde_params, uav.state, trim_control)
+autopilot = Autopilot(config, initial_control=trim_control)
 
 waypoints_file = r"config/go_waypoint.wp"
 waypoints_list = load_waypoints_from_txt(waypoints_file)
-mission = MissionControl(autopilot.config, waypoints_list, airspeed=25.0)
+mission = MissionControl(config, waypoints_list, airspeed=25.0)
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=False, pos_3d=True)
@@ -40,10 +47,7 @@ while True:
     uav.update(autopilot.control_deltas)  # update simulation states
 
     flight_cmd = mission.update(uav.state, dt)
-    autopilot.status.update_aircraft_state(uav.state)
-    autopilot.control_course_altitude_airspeed(
-        flight_cmd.course, flight_cmd.altitude, flight_cmd.airspeed
-    )
+    autopilot.update(uav.state, flight_cmd, dt)
 
     gui.add_data(state=uav.state)
 

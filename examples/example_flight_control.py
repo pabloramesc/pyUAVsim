@@ -9,8 +9,13 @@ import time
 
 import numpy as np
 
-from simulator.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
-from simulator.autopilot import Autopilot
+from simulator.aircraft import (
+    AircraftDynamics,
+    AircraftState,
+    ControlDeltas,
+    load_airframe_parameters_from_yaml,
+)
+from simulator.autopilot import Autopilot, AutopilotConfig, FlightCommand
 from simulator.cli import SimConsole
 from simulator.gui import AttitudePositionPanel
 
@@ -21,7 +26,13 @@ dt = 0.01
 uav = AircraftDynamics(dt, aerosonde_params, use_quat=True)
 uav.trim(25.0, np.deg2rad(10.0), 500, update=True, verbose=False)
 
-ap = Autopilot(dt, aerosonde_params, uav.state)
+x_trim, delta_trim = uav.trim(Va=uav.state.airspeed, update=False, verbose=False)
+config = AutopilotConfig()
+trim_control = ControlDeltas(delta_trim)
+config.calculate_control_gains(
+    aerosonde_params, AircraftState(x_trim, use_quat=True), trim_control
+)
+ap = Autopilot(config, initial_control=trim_control)
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=True, pos_3d=True)
@@ -33,10 +44,10 @@ while True:
     t_sim += dt
     k_sim += 1
 
-    ap.update(dt, uav.state)
-    ap.control_course_altitude_airspeed(course=np.deg2rad(180.0), altitude=1e3)
-    
-    uav.update(ap.control_deltas)  # update simulation states
+    commands = FlightCommand(course=np.deg2rad(180.0), altitude=1e3)
+    control = ap.update(uav.state, commands, dt)
+
+    uav.update(control)
 
     gui.add_data(state=uav.state)
 

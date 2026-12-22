@@ -10,9 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from simulator.aircraft.aircraft_state import AircraftState
-from simulator.autopilot.route_manager import RouteManager
-from simulator.autopilot.path_follower import PathFollower
-from simulator.autopilot.mission_control import MissionControl
+from simulator.estimation.estimation_filter import EstimatedState
 from simulator.math.angles import diff_angle_pi
 
 
@@ -57,7 +55,7 @@ class AutopilotStatus:
     target_roll: float = 0.0
     course: float = 0.0
     target_course: float = 0.0
-    beta: float = 0.0
+    beta: float = float("nan")
     target_beta: float = 0.0
     pitch: float = 0.0
     target_pitch: float = 0.0
@@ -86,19 +84,19 @@ class AutopilotStatus:
     # ##### ACTION MANAGER #####
     # action_code: str = "--"
 
-    def update_aircraft_state(self, state: AircraftState) -> None:
+    def update_aircraft_state(self, state: EstimatedState | AircraftState) -> None:
         """
         Update the autopilot status based on the current aircraft state.
 
         Parameters
         ----------
-        state : AircraftState
+        state : EstimatedState | AircraftState
             The current state of the aircraft.
         """
-        self.pos_ned = state.ned_position
+        self.pos_ned = state.ned_position.copy()
         self.roll = state.roll
         self.course = state.course_angle
-        self.beta = state.beta
+        self.beta = getattr(state, "beta", float("nan"))
         self.pitch = state.pitch
         self.altitude = state.altitude
         self.airspeed = state.airspeed

@@ -15,7 +15,13 @@ from simulator.aircraft import (
     ControlDeltas,
     load_airframe_parameters_from_yaml,
 )
-from simulator.autopilot import Autopilot, LinePathFollower, OrbitPathFollower
+from simulator.autopilot import (
+    Autopilot,
+    AutopilotConfig,
+    FlightCommand,
+    LinePathFollower,
+    OrbitPathFollower,
+)
 from simulator.cli import SimConsole
 from simulator.gui import AttitudePositionPanel, FlightControlPanel
 from simulator.utils import wait_animation
@@ -44,7 +50,10 @@ x0 = np.array(
 uav = AircraftDynamics(dt, aerosonde_params, use_quat=True, x0=x0)
 x_trim, delta_trim = uav.trim(Va=25.0)
 
-autopilot = Autopilot(dt, aerosonde_params, uav.state)
+config = AutopilotConfig()
+trim_control = ControlDeltas(delta_trim)
+config.calculate_control_gains(aerosonde_params, uav.state, trim_control)
+autopilot = Autopilot(config, initial_control=trim_control)
 line_follower = LinePathFollower(autopilot.config)
 line_follower.set_path(np.array([0, 500, -1e3]), np.array([1, 0, -0.2]))
 orbit_follower = OrbitPathFollower(autopilot.config)
@@ -76,9 +85,8 @@ while True:
         uav.state.ned_position, uav.state.course_angle
     )
 
-    autopilot.update(dt, uav.state)
-    # autopilot.control_roll_pitch_airspeed(roll_cmd, pitch_cmd, Va_cmd)
-    autopilot.control_course_altitude_airspeed(X_cmd, h_cmd, Va_cmd)
+    commands = FlightCommand(course=X_cmd, altitude=h_cmd, airspeed=Va_cmd)
+    autopilot.update(uav.state, commands, dt)
 
     gui1.add_data(state=uav.state)
     gui2.add_data(time=t_sim, ap_status=autopilot.status)

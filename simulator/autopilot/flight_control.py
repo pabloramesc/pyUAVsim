@@ -111,6 +111,19 @@ class FlightControl:
             min_output=self.config.min_pitch,
         )
 
+    def reset(self) -> None:
+        """Clear all controller integrators and yaw damper state."""
+        for controller in (
+            self.pid_course_roll,
+            self.pid_sideslip_rudder,
+            self.pid_turn_coord,
+            self.pid_altitude_pitch,
+            self.pid_airspeed_throttle,
+            self.pid_airspeed_pitch,
+        ):
+            controller.reset()
+        self.xi_damper = 0.0
+
     def roll_hold_with_aileron(self, roll_ref: float, roll: float, p: float) -> float:
         """
         Compute the aileron deflection needed to hold the desired roll angle.
@@ -250,7 +263,7 @@ class FlightControl:
         float
             The computed rudder deflection (rad) for turn coordination.
         """
-        yaw_rate_ref = g * roll / Vg
+        yaw_rate_ref = g * roll / Vg if Vg > 0.0 else 0.0
         yaw_rate_error = yaw_rate_ref - yaw_rate
         delta_r = self.pid_turn_coord.update(yaw_rate_error, dt)
         return -delta_r  # rudder positive deflection for left turn

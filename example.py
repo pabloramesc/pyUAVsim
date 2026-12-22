@@ -1,14 +1,18 @@
 """
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2024 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
 
 import time
 
-from simulator.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
-from simulator.autopilot import Autopilot
+from simulator.aircraft import (
+    AircraftDynamics,
+    ControlDeltas,
+    load_airframe_parameters_from_yaml,
+)
+from simulator.autopilot import Autopilot, AutopilotConfig
 from simulator.autopilot.mission_control import MissionControl
 from simulator.autopilot.waypoints import load_waypoints_from_txt
 from simulator.cli import SimConsole
@@ -26,11 +30,16 @@ x_trim, delta_trim = uav.trim(Va=25.0)
 
 sensors = StandardSensorSystem()
 estimator = ModelInversionFilter()
-autopilot = Autopilot(dt, aerosonde_params, uav.state)
+# The model-inversion attitude estimate is not yet stable for full control feedback.
+use_estimated_feedback = False
+config = AutopilotConfig()
+trim_control = ControlDeltas(delta_trim)
+config.calculate_control_gains(aerosonde_params, uav.state, trim_control)
+autopilot = Autopilot(config, initial_control=trim_control)
 
 waypoints_file = r"config/go_waypoint.wp"
 waypoints_list = load_waypoints_from_txt(waypoints_file)
-mission = MissionControl(autopilot.config, waypoints_list, airspeed=25.0)
+mission = MissionControl(config, waypoints_list, airspeed=25.0)
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=False, pos_3d=True)
@@ -45,12 +54,10 @@ while True:
     measurements = sensors.update(uav.state, dt)
     estimated_state = estimator.update(measurements, dt)
     flight_cmd = mission.update(estimated_state, dt)
-    autopilot.status.update_aircraft_state(uav.state)
-    autopilot.control_course_altitude_airspeed(
-        flight_cmd.course, flight_cmd.altitude, flight_cmd.airspeed
-    )
+    control_state = estimated_state if use_estimated_feedback else uav.state
+    control = autopilot.update(control_state, flight_cmd, dt)
 
-    uav.update(autopilot.control_deltas)
+    uav.update(control)
     gui.add_data(state=uav.state)
 
     t_real = time.time() - t0
