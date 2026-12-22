@@ -1,47 +1,51 @@
 import numpy as np
-from .estimation_filter import EstimationFilter, EstimatedState
-from ..sensors.sensor_reading import StandardSensorReadings
-from .alpha_filter import AlphaFilter
+
 from ..math.angles import wrap_angle_2pi
+from ..sensors.sensor_reading import SensorReading, StandardSensorReadings
+from .alpha_filter import AlphaFilter
+from .estimation_filter import EstimatedState, EstimationFilter
 
 
 class ModelInversionFilter(EstimationFilter):
-    def __init__(self, dt: float) -> None:
-        """
-        Model inversion filter for estimating aircraft state from sensor readings.
+    """Estimate flight variables from filtered standard sensor measurements."""
 
-        Args:
-            dt (float): Filter sampling period in seconds.
-        """
-        super().__init__(dt)
+    def __init__(self) -> None:
+        self.accel_lpf = AlphaFilter(tau=0.05)
+        self.gyro_lpf = AlphaFilter(tau=0.05)
+        self.baro_lpf = AlphaFilter(tau=0.1)
+        self.airspeed_lpf = AlphaFilter(tau=0.1)
+        self.compass_lpf = AlphaFilter(tau=0.2)
+        self.gps_lpf = AlphaFilter(tau=0.0)
+        self._sample_times: dict[AlphaFilter, float] = {}
 
-        # Low-pass filters for sensors
-        self.accel_lpf = AlphaFilter(tau=0.05, dt=dt)
-        self.gyro_lpf = AlphaFilter(tau=0.05, dt=dt)
-        self.baro_lpf = AlphaFilter(tau=0.1, dt=dt)
-        self.airspeed_lpf = AlphaFilter(tau=0.1, dt=dt)
-        self.compass_lpf = AlphaFilter(tau=0.2, dt=dt)
-        self.gps_lpf = AlphaFilter(tau=0.0, dt=dt)
+    def reset(self) -> None:
+        for lpf in (
+            self.accel_lpf,
+            self.gyro_lpf,
+            self.baro_lpf,
+            self.airspeed_lpf,
+            self.compass_lpf,
+            self.gps_lpf,
+        ):
+            lpf.reset()
+        self._sample_times.clear()
 
-    def update(self, readings: StandardSensorReadings) -> EstimatedState:
-        """Update the estimated state based on new sensor readings."""
+    def update(self, readings: StandardSensorReadings, dt: float) -> EstimatedState:
+        if not 0.0 < dt < float("inf"):
+            raise ValueError("dt must be finite and positive.")
 
-        # --- Gyroscope: estimate body angular rates ---
-        p, q, r = self._estimate_angular_rates(readings.gyro.data)
+        gyro = self._filter_reading(self.gyro_lpf, readings.gyro, dt)
+        p, q, r = np.deg2rad(gyro)
 
-        # --- Barometer & Airspeed: estimate altitude and airspeed ---
-        h_baro, Va = self._estimate_altitude_airspeed(
-            readings.baro.data.item(), readings.airspeed.data.item()
-        )
+        baro = self._filter_reading(self.baro_lpf, readings.baro, dt)
+        airspeed = self._filter_reading(self.airspeed_lpf, readings.airspeed, dt)
+        altitude, Va = self._estimate_altitude_airspeed(baro.item(), airspeed.item())
 
-        # --- Accelerometer: estimate roll and pitch ---
-        roll, pitch = self._estimate_attitude_from_accel(readings.accel.data)
+        accel = self._filter_reading(self.accel_lpf, readings.accel, dt)
+        roll, pitch = self._estimate_attitude_from_accel(accel)
 
-        # --- Compass: estimate yaw/heading ---
-        heading = self._estimate_heading_from_compass(readings.compass.data.item())
-
-        # --- GPS: estimate position and ground velocity/course ---
-        pn, pe, h_gps, Vg, course = self._estimate_gps(readings.gps.data)
+        heading = self._estimate_heading_from_compass(readings.compass, dt)
+        pn, pe, h_gps, Vg, course = self._estimate_gps(readings.gps, dt)
 
         return EstimatedState(
             roll=roll,
@@ -50,71 +54,73 @@ class ModelInversionFilter(EstimationFilter):
             p=p,
             q=q,
             r=r,
-            Va=Va,
-            h=h_baro,
+            airspeed=Va,
+            altitude=altitude,
             pn=pn,
             pe=pe,
             pd=-h_gps,
-            Vg=Vg,
-            course=wrap_angle_2pi(course),
+            groundspeed=Vg,
+            course_angle=wrap_angle_2pi(course),
         )
 
-    # ---------------- Helper methods ----------------
+    def _filter_reading(
+        self,
+        lpf: AlphaFilter,
+        reading: SensorReading,
+        dt: float,
+        data: np.ndarray | None = None,
+    ) -> np.ndarray:
+        """Filter each sample once, using its actual sampling interval."""
+        previous_time = self._sample_times.get(lpf)
+        if previous_time is not None and reading.sample_time <= previous_time:
+            assert lpf.value is not None
+            return lpf.value
 
-    def _estimate_angular_rates(
-        self, gyro_readings: np.ndarray
-    ) -> tuple[float, float, float]:
-        """Convert gyroscope readings to rad/s and apply LPF."""
-        p, q, r = np.deg2rad(self.gyro_lpf.update(gyro_readings))
-        return p, q, r
+        sample_dt = dt if previous_time is None else reading.sample_time - previous_time
+        filtered = lpf.update(reading.data if data is None else data, sample_dt)
+        self._sample_times[lpf] = reading.sample_time
+        return filtered
 
     def _estimate_altitude_airspeed(
         self, baro: float, airspeed: float
     ) -> tuple[float, float]:
-        """Estimate altitude from barometer and airspeed from dynamic pressure."""
+        """Convert filtered absolute and differential pressure to flight variables."""
         g = 9.81  # m/s^2
         rho = 1.225  # kg/m^3
 
-        # Barometer: pressure to altitude
-        h_baro = (101325 - self.baro_lpf.update(baro) * 1e3) / (rho * g)
-
-        # Airspeed: dynamic pressure to velocity
-        Va = np.sqrt(2 / rho * self.airspeed_lpf.update(airspeed) * 1e3)
-        return h_baro.item(), Va.item()
+        altitude = (101325 - baro * 1e3) / (rho * g)
+        Va = np.sqrt(2 / rho * airspeed * 1e3)
+        return altitude, Va.item()
 
     def _estimate_attitude_from_accel(self, accel: np.ndarray) -> tuple[float, float]:
-        """Estimate roll and pitch from accelerometer with normalization."""
-        acc = self.accel_lpf.update(accel)
-        acc_norm = np.linalg.norm(acc) + 1e-6
-        ax, ay, az = acc / acc_norm
+        """Estimate roll and pitch from the normalized specific force."""
+        acc_norm = np.linalg.norm(accel) + 1e-6
+        ax, ay, az = accel / acc_norm
         roll = np.arctan2(-ay, -az)
         pitch = np.arcsin(ax)
         return roll, pitch
 
-    def _estimate_heading_from_compass(self, compass_deg: float) -> float:
-        """Estimate yaw/heading from compass with LPF handling wrap-around."""
-        psi = np.deg2rad(compass_deg)
-        psi_sin, psi_cos = np.sin(psi), np.cos(psi)
-
-        # Filter sin and cos components separately to handle wrap-around
-        psi_sin_lpf, psi_cos_lpf = self.compass_lpf.update(np.array([psi_sin, psi_cos]))
-        heading = np.arctan2(psi_sin_lpf, psi_cos_lpf)
-        return heading
+    def _estimate_heading_from_compass(self, reading: SensorReading, dt: float) -> float:
+        """Filter heading using sine and cosine components to handle wrapping."""
+        psi = np.deg2rad(reading.data.item())
+        components = np.array([np.sin(psi), np.cos(psi)])
+        psi_sin, psi_cos = self._filter_reading(
+            self.compass_lpf, reading, dt, components
+        )
+        return np.arctan2(psi_sin, psi_cos)
 
     def _estimate_gps(
-        self, gps_data: np.ndarray
+        self, reading: SensorReading, dt: float
     ) -> tuple[float, float, float, float, float]:
-        """
-        Estimate filtered position, ground speed, and course from GPS.
-
-        gps_data: (pn, pe, h, Vg, course_deg)
-        """
-        pn, pe, h_gps, Vg, course_deg = gps_data
+        """Estimate position and horizontal ground velocity from GPS."""
+        pn, pe, h_gps, Vg, course_deg = reading.data
         course_rad = np.deg2rad(course_deg)
         vn, ve = Vg * np.cos(course_rad), Vg * np.sin(course_rad)
 
-        # Apply LPF to position and velocity
-        pn, pe, h_gps, vn, ve = self.gps_lpf.update(np.array([pn, pe, h_gps, vn, ve]))
+        components = np.array([pn, pe, h_gps, vn, ve])
+        pn, pe, h_gps, vn, ve = self._filter_reading(
+            self.gps_lpf, reading, dt, components
+        )
 
         Vg_lpf = np.sqrt(vn**2 + ve**2)
         course_lpf = np.arctan2(ve, vn)

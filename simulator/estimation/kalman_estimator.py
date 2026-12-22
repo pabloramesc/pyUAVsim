@@ -1,15 +1,12 @@
-import numpy as np
-
-from .attitude_ekf import AttitudeEKF
-from .estimation_filter import EstimationFilter, EstimatedState
 from ..sensors.sensor_reading import StandardSensorReadings
+from .estimation_filter import EstimatedState, EstimationFilter
 
 
 class KalmanEstimator(EstimationFilter):
-    def __init__(self, dt: float) -> None:
-        super().__init__(dt)
-        self.attitde_ekf = AttitudeEKF(dt)
-        
-    def update(self, readings: StandardSensorReadings) -> EstimatedState:
+    """Full-state Kalman estimator pending implementation."""
 
-        return None
+    def reset(self) -> None:
+        """Clear estimator state when the estimator is implemented."""
+
+    def update(self, readings: StandardSensorReadings, dt: float) -> EstimatedState:
+        raise NotImplementedError("Full-state Kalman estimation is not implemented.")

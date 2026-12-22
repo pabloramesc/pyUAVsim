@@ -20,7 +20,7 @@ x_trim, delta_trim = uav.trim(Va=25.0, R_orb=100.0, gamma=np.deg2rad(10.0))
 
 sensors = StandardSensorSystem()
 
-filter = ModelInversionFilter(dt)
+estimator = ModelInversionFilter()
 
 # Create arrays to store simulation data
 sim_steps = int(100 / dt)
@@ -31,7 +31,7 @@ estimated_states = np.zeros((sim_steps, estimated_states_size))
 
 for k in tqdm.tqdm(range(sim_steps)):
     readings = sensors.update(uav.state, dt)
-    estimated_state = filter.update(readings)
+    estimated_state = estimator.update(readings, dt)
 
     uav_states[k, :13] = uav.state.x
     estimated_states[k, :] = estimated_state.as_array()
