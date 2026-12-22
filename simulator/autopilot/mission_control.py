@@ -5,15 +5,11 @@
  https://opensource.org/licenses/MIT
 """
 
-"""
- Copyright (c) 2024 Pablo Ramirez Escudero
-
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
-"""
+from copy import deepcopy
 
 import numpy as np
 
+from simulator.aircraft.aircraft_state import AircraftState
 from simulator.autopilot.autopilot_config import AutopilotConfig
 from simulator.autopilot.flight_control import FlightCommand
 from simulator.autopilot.path_follower import (
@@ -31,6 +27,7 @@ from simulator.autopilot.path_navigator import (
 from simulator.autopilot.route_manager import RouteManager
 from simulator.autopilot.waypoint_actions_manager import WaypointActionsManager
 from simulator.autopilot.waypoints import Waypoint, WaypointsList
+from simulator.estimation.estimation_filter import EstimatedState
 
 NAV_PATH_TYPES = ["lines", "fillets", "dubins"]
 MISSION_CONTROL_STATUS = ["wait", "init", "nav", "exe", "end", "fail"]
@@ -50,107 +47,75 @@ class MissionControl:
     """
 
     def __init__(
-        self, dt: float, config: AutopilotConfig, nav_type: str = "lines"
+        self,
+        config: AutopilotConfig,
+        waypoints: WaypointsList,
+        airspeed: float,
+        nav_type: str = "lines",
+        *,
+        altitude: float = 0.0,
+        course: float = 0.0,
     ) -> None:
-        """
-        Initialize the MissionControl with autopilot configuration and path type.
-
-        Parameters
-        ----------
-        dt : float
-            The time step of the simulation.
-        config : AutopilotConfig
-            Configuration parameters for the autopilot.
-        nav_type : str, optional
-            The type of path navigation strategy ('lines', 'fillets', or 'dubins').
-        """
-        self.dt = dt
+        """Configure the route and initial flight targets."""
         self.config = config
         self.nav_type = nav_type
+        self._waypoints = deepcopy(waypoints)
+        self._initial_command = FlightCommand(
+            airspeed=airspeed, altitude=altitude, course=course
+        )
 
         self.flight_cmd = FlightCommand()
         self.path_cmd = PathNavCommand()
-        
         self.path_follower = PathFollower(config)
         self.route_manager = RouteManager(config)
-        self.path_navigator = self._create_path_navigator(nav_type)
         self.actions_manager = WaypointActionsManager(
             self.route_manager, self.flight_cmd
         )
-
-        self.status = "wait"
-        self.is_on_wait_orbit = False
-        self.is_action_running = False
-        self.target_waypoint: Waypoint = None
-
-        self.t: float = None
-        self.pos_ned: np.ndarray = None
-        self.course: float = None
+        self.reset()
 
     def reset(self) -> None:
-        self._reset_managers()
-        self._reset_states()
+        """Restore the configured route, targets and mission progress."""
+        self.route_manager.set_waypoints(deepcopy(self._waypoints))
+        self.path_navigator = self._create_path_navigator(self.nav_type)
+        self.path_follower.reset()
+        self.actions_manager.reset()
+        self.path_cmd.reset()
+        self.flight_cmd.reset()
+        self.flight_cmd.airspeed = self._initial_command.airspeed
+        self.flight_cmd.altitude = self._initial_command.altitude
+        self.flight_cmd.course = self._initial_command.course
 
-    def initialize(
-        self, wps_list: WaypointsList, Va: float, h: float, chi: float
-    ) -> FlightCommand:
-        """
-        Set waypoints and initialize mission control.
-
-        Parameters
-        ----------
-        wps_list : WaypointsList
-            The waypoints list
-        Va : float
-            Initial target airspeed.
-        h : float
-            Initial target altitude.
-        chi : float
-            Initial target course angle.
-
-        Returns
-        -------
-        FlightCommand
-            The initialized flight command.
-        """
-        self.reset()
-        self.t = 0.0
-        self._set_waypoints(wps_list)
-        self._set_initial_flight_cmd(Va, h, chi)
         self.status = "init"
-        return self.flight_cmd
+        self.is_on_wait_orbit = False
+        self.is_action_running = False
+        self.target_waypoint: Waypoint | None = None
+        self.t = 0.0
+        self.pos_ned: np.ndarray | None = None
+        self.course: float | None = None
 
     def update(
-        self, pos_ned: np.ndarray, course: float, dt: float = None
+        self, state: EstimatedState | AircraftState, dt: float
     ) -> FlightCommand:
-        """
-        Update guidance commands based on current position and course.
-
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            The current position of the vehicle in North-East-Down (NED) coordinates.
-        course : float
-            The current heading/course angle of the vehicle.
-        dt : float, optional
-            Time step for updates.
-
-        Returns
-        -------
-        FlightCommand
-            The updated flight command from path follower.
-        """
-        _dt = dt or self.dt
-        self.t += _dt
-        self.pos_ned, self.course = pos_ned, course
+        """Update guidance from the current aircraft state and elapsed time."""
+        if not 0.0 < dt < float("inf"):
+            raise ValueError("dt must be finite and positive.")
 
         self._validate_status()
-        self._restart_route_manager_if_needed(pos_ned)
-        self._update_waypoint_target()
-        self._manage_actions_and_navigation(pos_ned, course, _dt)
+        pos_ned = state.ned_position
+        course = state.course_angle
+        self.t += dt
+        self.pos_ned, self.course = pos_ned, course
+
+        if self.status == "init":
+            self.route_manager.restart(pos_ned)
+        self.target_waypoint = self.route_manager.get_waypoint()
+        self._update_actions_manager(pos_ned, dt)
+        if not self.is_action_running:
+            self._update_navigation(pos_ned, course)
 
         course_ref, altitude_ref = self.path_follower.update(pos_ned, course)
-        self._update_flight_command(course_ref, altitude_ref)
+        self.flight_cmd.course = course_ref
+        self.flight_cmd.altitude = altitude_ref
         return self.flight_cmd
 
     def enter_wait_orbit(self, pos_ned: np.ndarray) -> None:
@@ -167,57 +132,12 @@ class MissionControl:
         self._enter_orbit_path(pos_ned)
         self.is_on_wait_orbit = True
 
-    def _reset_managers(self) -> None:
-        """Reset all managers and command objects."""
-        self.path_follower.reset()
-        self.route_manager.reset()
-        self.actions_manager.reset()
-        self.flight_cmd.reset()
-        self.path_cmd.reset()
-
-    def _reset_states(self) -> None:
-        """Reset internal state variables."""
-        self.status = "wait"
-        self.is_on_wait_orbit = False
-        self.is_action_running = False
-        self.target_waypoint = None
-        self.t = None
-        self.pos_ned = None
-        self.course = None
-
-    def _set_waypoints(self, wps: WaypointsList) -> None:
-        """Load waypoints into the route manager."""
-        self.route_manager.set_waypoints(wps)
-
-    def _set_initial_flight_cmd(self, Va: float, h: float, chi: float) -> None:
-        """Set initial flight command parameters."""
-        self.flight_cmd.altitude = h
-        self.flight_cmd.course = chi
-        self.flight_cmd.airspeed = Va
-
     def _validate_status(self) -> None:
         """Ensure mission status is valid."""
         if self.status not in MISSION_CONTROL_STATUS:
             raise ValueError(f"Invalid mission control status: {self.status}!")
         elif self.status == "wait":
-            raise Exception("Mission control must be initialized before update!")
-
-    def _restart_route_manager_if_needed(self, pos_ned: np.ndarray) -> None:
-        """Restart route manager if in initialization phase."""
-        if self.status == "init":
-            self.route_manager.restart(pos_ned)
-
-    def _update_waypoint_target(self) -> None:
-        """Get the next target waypoint from the route manager."""
-        self.target_waypoint = self.route_manager.get_waypoint()
-
-    def _manage_actions_and_navigation(
-        self, pos_ned: np.ndarray, course: float, dt: float
-    ) -> None:
-        """Handle both waypoint actions and path navigation based on current status."""
-        self._update_actions_manager(pos_ned, dt)
-        if not self.is_action_running:
-            self._update_navigation(pos_ned, course)
+            raise ValueError("Mission control is waiting for a route.")
 
     def _enter_orbit_path(self, orbit_center: np.ndarray) -> None:
         """Configure the path follower to enter an orbit mode."""
@@ -225,11 +145,6 @@ class MissionControl:
         params = OrbitPathParams(orbit_center, orbit_radius)
         self.path_follower.follow_orbit(params)
         self._update_path_cmd("orbit", params)
-
-    def _update_flight_command(self, course_ref: float, altitude_ref: float) -> None:
-        """Update flight command with new course and altitude references."""
-        self.flight_cmd.altitude = altitude_ref
-        self.flight_cmd.course = course_ref
 
     def _create_path_navigator(self, nav_type: str) -> PathNavigator:
         """Create a line, fillet or dubin path navigator according to the type string provided."""
@@ -314,7 +229,7 @@ class MissionControl:
 
         path_cmd.is_new_path = False
 
-    def _update_path_cmd(self, path_type: str, params) -> PathNavCommand:
+    def _update_path_cmd(self, path_type: str, params) -> None:
         """Helper method to update the path command."""
         self.path_cmd.path_type = path_type
         self.path_cmd.path_params = params

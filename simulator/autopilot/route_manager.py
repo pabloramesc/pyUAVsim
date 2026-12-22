@@ -62,7 +62,8 @@ class RouteManager:
         # if the aircraft is not inside the WP1 area
         if not self.is_on_waypoint(pos_ned, wp_index=0):
             # set an WP0 (auxiliar initial waypoint) at current aircraft position
-            wp = Waypoint(0, *pos_ned)
+            pn, pe, pd = pos_ned
+            wp = Waypoint(0, pn, pe, -pd)
             self.waypoints.add_waypoint(wp)
 
         self.target_index = 1

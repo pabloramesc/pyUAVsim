@@ -25,8 +25,7 @@ autopilot = Autopilot(dt, aerosonde_params, uav.state)
 
 waypoints_file = r"config/go_waypoint.wp"
 waypoints_list = load_waypoints_from_txt(waypoints_file)
-mission = MissionControl(dt, autopilot.config)
-mission.initialize(waypoints_list, Va=25.0, h=0.0, chi=0.0)
+mission = MissionControl(autopilot.config, waypoints_list, airspeed=25.0)
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=False, pos_3d=True)
@@ -40,7 +39,7 @@ while True:
 
     uav.update(autopilot.control_deltas)  # update simulation states
 
-    flight_cmd = mission.update(uav.state.ned_position, uav.state.course_angle)
+    flight_cmd = mission.update(uav.state, dt)
     autopilot.status.update_aircraft_state(uav.state)
     autopilot.control_course_altitude_airspeed(
         flight_cmd.course, flight_cmd.altitude, flight_cmd.airspeed

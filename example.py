@@ -12,7 +12,9 @@ from simulator.autopilot import Autopilot
 from simulator.autopilot.mission_control import MissionControl
 from simulator.autopilot.waypoints import load_waypoints_from_txt
 from simulator.cli import SimConsole
+from simulator.estimation import ModelInversionFilter
 from simulator.gui import AttitudePositionPanel
+from simulator.sensors.sensor_system import StandardSensorSystem
 from simulator.utils.simulation_data import SimulationData
 
 params_file = r"config/aerosonde_parameters.yaml"
@@ -22,12 +24,13 @@ dt = 0.01
 uav = AircraftDynamics(dt, aerosonde_params, use_quat=True)
 x_trim, delta_trim = uav.trim(Va=25.0)
 
+sensors = StandardSensorSystem()
+estimator = ModelInversionFilter()
 autopilot = Autopilot(dt, aerosonde_params, uav.state)
 
 waypoints_file = r"config/go_waypoint.wp"
 waypoints_list = load_waypoints_from_txt(waypoints_file)
-mission = MissionControl(dt, autopilot.config)
-mission.initialize(waypoints_list, Va=25.0, h=0.0, chi=0.0)
+mission = MissionControl(autopilot.config, waypoints_list, airspeed=25.0)
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=False, pos_3d=True)
@@ -39,14 +42,15 @@ while True:
     t_sim += dt
     k_sim += 1
 
-    uav.update(autopilot.control_deltas)  # update simulation states
-
-    flight_cmd = mission.update(uav.state.ned_position, uav.state.course_angle)
+    measurements = sensors.update(uav.state, dt)
+    estimated_state = estimator.update(measurements, dt)
+    flight_cmd = mission.update(estimated_state, dt)
     autopilot.status.update_aircraft_state(uav.state)
     autopilot.control_course_altitude_airspeed(
         flight_cmd.course, flight_cmd.altitude, flight_cmd.airspeed
     )
 
+    uav.update(autopilot.control_deltas)
     gui.add_data(state=uav.state)
 
     t_real = time.time() - t0
