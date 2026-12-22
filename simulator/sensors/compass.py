@@ -27,6 +27,7 @@ class CompassParams(SensorParams):
 
 
 class Compass(Sensor):
+    params: CompassParams
 
     def __init__(
         self, params: CompassParams, name: str = "hdg"
@@ -35,19 +36,13 @@ class Compass(Sensor):
             params, name=name, reading_names=["heading"], reading_units=["deg"]
         )
 
-        self.params = params
-
-        self.ideal_value = np.zeros(1)
-        self.noisy_value = np.zeros(1)
-
-    def get_ideal_value(self, state: AircraftState, t: float) -> np.ndarray:
+    def measure(
+        self, state: AircraftState, t: float
+    ) -> tuple[np.ndarray, np.ndarray]:
         heading = wrap_angle_2pi(state.yaw)  # in radians
-        return np.rad2deg([heading])  # convert to degrees
+        ideal_value = np.rad2deg([heading])  # convert to degrees
 
-    def get_noisy_value(self, t: float) -> np.ndarray:
-        if self.ideal_value is None:
-            raise ValueError("Ideal value has not been computed yet.")
-        reading = self.ideal_value + np.random.normal(
+        reading = ideal_value + np.random.normal(
             self.params.bias, self.params.accuracy
         )
-        return reading % 360.0  # wrap to [0, 360) degrees
+        return ideal_value, reading % 360.0  # wrap to [0, 360) degrees

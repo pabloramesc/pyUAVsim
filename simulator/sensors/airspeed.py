@@ -34,6 +34,8 @@ class AirspeedParams(SensorParams):
 
 
 class Airspeed(Sensor):
+    params: AirspeedParams
+
     def __init__(self, params: AirspeedParams, name: str = "asp") -> None:
         super().__init__(
             params,
@@ -42,25 +44,19 @@ class Airspeed(Sensor):
             reading_units=["kPa"],
         )
 
-        self.params = params
-
-        self.ideal_value = np.zeros(1)
-        self.noisy_value = np.zeros(1)
-
-    def get_ideal_value(self, state: AircraftState, t: float) -> np.ndarray:
+    def measure(
+        self, state: AircraftState, t: float
+    ) -> tuple[np.ndarray, np.ndarray]:
         h = state.altitude
         rho = isa_density(h)
         Va = state.airspeed
         p = 0.5 * rho * Va**2
-        return np.array([p]) * 1e-3  # Convert to kPa
+        ideal_value = np.array([p]) * 1e-3  # Convert to kPa
 
-    def get_noisy_value(self, t: float) -> np.ndarray:
-        if self.ideal_value is None:
-            raise ValueError("Ideal value has not been computed yet.")
-        reading = self.ideal_value + np.random.normal(
+        reading = ideal_value + np.random.normal(
             loc=self.params.bias, scale=self.params.deviation, size=1
         )
         reading = saturate(
             reading, min_val=self.params.min_value, max_val=self.params.max_value
         )
-        return reading
+        return ideal_value, reading

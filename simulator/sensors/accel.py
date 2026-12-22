@@ -45,6 +45,8 @@ class AccelParams(SensorParams):
 
 
 class Accel(Sensor):
+    params: AccelParams
+
     def __init__(self, params: AccelParams, name: str = "acc") -> None:
         super().__init__(
             params,
@@ -53,27 +55,21 @@ class Accel(Sensor):
             reading_units=["g", "g", "g"],
         )
 
-        self.params = params
-
-        self.ideal_value = np.zeros(3)
-        self.noisy_value = np.zeros(3)
-
-    def get_ideal_value(self, state: AircraftState, t: float) -> np.ndarray:
+    def measure(
+        self, state: AircraftState, t: float
+    ) -> tuple[np.ndarray, np.ndarray]:
         R_vb = state.R_vb
         v_dot = state.body_acceleration
         omega = state.angular_rates
         v = state.body_velocity
         acc = v_dot + np.cross(omega, v) - R_vb @ np.array([0.0, 0.0, g])
-        return acc / g
+        ideal_value = acc / g
 
-    def get_noisy_value(self, t: float) -> np.ndarray:
-        if self.ideal_value is None:
-            raise ValueError("Ideal value has not been computed yet.")
         reading = (
-            self.ideal_value
+            ideal_value
             + get_white_noise(Nd=self.params.noise_density, fs=self.sample_rate, nlen=3)
             + self.params.offset
         )
         reading = saturate(reading, -self.params.full_scale, +self.params.full_scale)
         reading = digitalize(reading, self.params.full_scale, self.params.resolution)
-        return reading
+        return ideal_value, reading

@@ -37,6 +37,8 @@ class GyroParams(SensorParams):
 
 
 class Gyro(Sensor):
+    params: GyroParams
+
     def __init__(self, params: GyroParams, name: str = "gyr") -> None:
         super().__init__(
             params,
@@ -45,23 +47,17 @@ class Gyro(Sensor):
             reading_units=["deg/s", "deg/s", "deg/s"],
         )
 
-        self.params = params
-
-        self.ideal_value = np.zeros(3)
-        self.noisy_value = np.zeros(3)
-
-    def get_ideal_value(self, state: AircraftState, t: float) -> np.ndarray:
+    def measure(
+        self, state: AircraftState, t: float
+    ) -> tuple[np.ndarray, np.ndarray]:
         gyr = state.angular_rates
-        return np.rad2deg(gyr)
+        ideal_value = np.rad2deg(gyr)
 
-    def get_noisy_value(self, t: float) -> np.ndarray:
-        if self.ideal_value is None:
-            raise ValueError("Ideal value has not been computed yet.")
         reading = (
-            self.ideal_value
+            ideal_value
             + get_white_noise(Nd=self.params.noise_density, fs=self.sample_rate, nlen=3)
             + self.params.offset
         )
         reading = saturate(reading, -self.params.full_scale, +self.params.full_scale)
         reading = digitalize(reading, self.params.full_scale, self.params.resolution)
-        return reading
+        return ideal_value, reading

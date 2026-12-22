@@ -5,15 +5,13 @@ import numpy as np
 
 @dataclass(frozen=True)
 class SensorReading:
-    """A measurement with sampling timestamp and freshness information."""
+    """Ideal and noisy data from the same sample, with delivery timestamps."""
 
-    time: float
+    sample_time: float
+    delivery_time: float
     data: np.ndarray
+    ideal_data: np.ndarray
     is_new: bool = True
-    sensor_name: str | None = None
-    sensor_id: int | None = None
-    reading_names: list[str] | None = None
-    reading_units: list[str] | None = None
 
 
 @dataclass

@@ -1,5 +1,4 @@
 from ..aircraft.aircraft_state import AircraftState
-
 from .accel import Accel, AccelParams
 from .airspeed import Airspeed, AirspeedParams
 from .baro import Baro, BaroParams
@@ -49,29 +48,24 @@ class SensorSystem:
             self.gps,
         ]
 
-    def initialize(self, state: AircraftState, t: float = 0.0) -> None:
+    def reset(self, t: float = 0.0) -> None:
+        """Reset the sensor clock and all individual sensors."""
         self.t = t
         for sensor in self.sensors:
-            sensor.initialize(state, t)
+            sensor.reset()
 
     def update(self, state: AircraftState, dt: float) -> SensorReadings:
         """Sample the current aircraft state and advance the sensor clock."""
         if not 0.0 < dt < float("inf"):
             raise ValueError("dt must be finite and positive.")
 
-        for sensor in self.sensors:
-            sensor.update(state, self.t)
-
-        readings = self.read(self.t)
+        readings = SensorReadings(
+            accel=self.acc.update(state, self.t),
+            gyro=self.gyr.update(state, self.t),
+            baro=self.baro.update(state, self.t),
+            airspeed=self.airspeed.update(state, self.t),
+            compass=self.compass.update(state, self.t),
+            gps=self.gps.update(state, self.t),
+        )
         self.t += dt
         return readings
-
-    def read(self, t: float) -> SensorReadings:
-        return SensorReadings(
-            accel=self.acc.read(t),
-            gyro=self.gyr.read(t),
-            baro=self.baro.read(t),
-            airspeed=self.airspeed.read(t),
-            compass=self.compass.read(t),
-            gps=self.gps.read(t),
-        )

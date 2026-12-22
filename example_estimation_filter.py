@@ -19,7 +19,6 @@ uav = AircraftDynamics(dt, aerosonde_params, use_quat=True)
 x_trim, delta_trim = uav.trim(Va=25.0, R_orb=100.0, gamma=np.deg2rad(10.0))
 
 sensors = SensorSystem()
-sensors.initialize(uav.state, t=0.0)
 
 filter = ModelInversionFilter(dt)
 

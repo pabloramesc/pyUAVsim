@@ -41,6 +41,7 @@ class GPSParams(SensorParams):
 
 
 class GPS(Sensor):
+    params: GPSParams
 
     def __init__(
         self, params: GPSParams, name: str = "gps"
@@ -52,35 +53,26 @@ class GPS(Sensor):
             reading_units=["m", "m", "m", "m/s", "deg"],
         )
 
-        self.params = params
-
-        self.ideal_value = np.zeros(5)  # pn, pe, pd, Vg, chi
-        self.noisy_value = np.zeros(5)
-
         self.position_error = np.zeros(3)
-        self.position_ideal = np.zeros(3)
-        self.velocity_ideal = np.zeros(3)
 
-    def get_ideal_value(self, state: AircraftState, t: float) -> np.ndarray:
-        self.position_ideal = state.ned_position.copy()
-        self.velocity_ideal = state.ned_velocity
-        pn, pe, pd = self.position_ideal
-        vn, ve, vd = self.velocity_ideal
-        Vg = np.sqrt(vn**2 + ve**2)
-        heading = wrap_angle_2pi(np.arctan2(ve, vn))
-        return np.array([pn, pe, -pd, Vg, np.rad2deg(heading)])
+    def reset(self) -> None:
+        super().reset()
+        self.position_error = np.zeros(3)
 
-    def get_noisy_value(self, t: float) -> np.ndarray:
+    def measure(
+        self, state: AircraftState, t: float
+    ) -> tuple[np.ndarray, np.ndarray]:
         # Update position error using first-order Gauss-Markov process
         self.position_error = np.exp(
             -self.params.sample_rate / self.params.time_constant
         ) * self.position_error + np.random.normal(
             0.0, self.params.position_std, size=3
         )
-        position_noisy = self.position_ideal + self.position_error
+        position_ideal = state.ned_position
+        position_noisy = position_ideal + self.position_error
 
         # Calculate velocity uncertainty
-        vn, ve, vd = self.velocity_ideal
+        vn, ve, vd = state.ned_velocity
         Vg = np.sqrt(vn**2 + ve**2)
         heading = np.arctan2(ve, vn)
 
@@ -99,7 +91,16 @@ class GPS(Sensor):
         Vg_noisy = Vg + np.random.normal(0.0, sigma_Vg)
         heading_noisy = heading + np.random.normal(0.0, sigma_chi)
 
-        return np.array(
+        ideal_value = np.array(
+            [
+                position_ideal[0],
+                position_ideal[1],
+                -position_ideal[2],
+                Vg,
+                np.rad2deg(wrap_angle_2pi(heading)),
+            ]
+        )
+        noisy_value = np.array(
             [
                 position_noisy[0],
                 position_noisy[1],
@@ -108,3 +109,4 @@ class GPS(Sensor):
                 np.rad2deg(wrap_angle_2pi(heading_noisy)),
             ]
         )
+        return ideal_value, noisy_value
