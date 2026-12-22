@@ -43,11 +43,10 @@ class GPSParams(SensorParams):
 class GPS(Sensor):
 
     def __init__(
-        self, params: GPSParams, state: AircraftState, name: str = "gps"
+        self, params: GPSParams, name: str = "gps"
     ) -> None:
         super().__init__(
             params,
-            state,
             name=name,
             reading_names=["pn", "pe", "pd", "Vg", "chi"],
             reading_units=["m", "m", "m", "m/s", "deg"],
@@ -57,15 +56,14 @@ class GPS(Sensor):
 
         self.ideal_value = np.zeros(5)  # pn, pe, pd, Vg, chi
         self.noisy_value = np.zeros(5)
-        self.prev_noisy_value = np.zeros(5)
 
         self.position_error = np.zeros(3)
         self.position_ideal = np.zeros(3)
         self.velocity_ideal = np.zeros(3)
 
-    def get_ideal_value(self, t: float) -> np.ndarray:
-        self.position_ideal = self.state.ned_position
-        self.velocity_ideal = self.state.ned_velocity
+    def get_ideal_value(self, state: AircraftState, t: float) -> np.ndarray:
+        self.position_ideal = state.ned_position.copy()
+        self.velocity_ideal = state.ned_velocity
         pn, pe, pd = self.position_ideal
         vn, ve, vd = self.velocity_ideal
         Vg = np.sqrt(vn**2 + ve**2)

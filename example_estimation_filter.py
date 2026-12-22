@@ -18,8 +18,8 @@ dt = 0.01
 uav = AircraftDynamics(dt, aerosonde_params, use_quat=True)
 x_trim, delta_trim = uav.trim(Va=25.0, R_orb=100.0, gamma=np.deg2rad(10.0))
 
-sensors = SensorSystem(uav.state)
-sensors.initialize(t=0.0)
+sensors = SensorSystem()
+sensors.initialize(uav.state, t=0.0)
 
 filter = ModelInversionFilter(dt)
 
@@ -30,17 +30,13 @@ uav_states = np.zeros((sim_steps, uav_states_size))
 estimated_states_size = 13  # roll, pitch, yaw, p, q, r, Va, h, pn, pe, pd, Vg, heading
 estimated_states = np.zeros((sim_steps, estimated_states_size))
 
-t = 0.0
 for k in tqdm.tqdm(range(sim_steps)):
-    t += dt
-    uav.update()
-
-    sensors.update(t)
-    readings = sensors.read(t)
+    readings = sensors.update(uav.state, dt)
     estimated_state = filter.update(readings)
 
     uav_states[k, :13] = uav.state.x
     estimated_states[k, :] = estimated_state.as_array()
+    uav.update()
 
 # Plotting the results
 import matplotlib.pyplot as plt

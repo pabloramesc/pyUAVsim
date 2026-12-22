@@ -5,15 +5,15 @@ This software is released under the MIT License.
 https://opensource.org/licenses/MIT
 """
 
-import numpy as np
-
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from simulator.aircraft.aircraft_state import AircraftState
-from simulator.sensors.sensor import Sensor, SensorParams
-from simulator.sensors.noise_models import get_white_noise
-from simulator.sensors.signal_simulation import saturate, digitalize
 from simulator.environment.constants import EARTH_GRAVITY_CONSTANT as g
+from simulator.sensors.noise_models import get_white_noise
+from simulator.sensors.sensor import Sensor, SensorParams
+from simulator.sensors.signal_simulation import digitalize, saturate
 
 
 @dataclass
@@ -45,13 +45,11 @@ class AccelParams(SensorParams):
 
 
 class Accel(Sensor):
-
     def __init__(
-        self, params: AccelParams, state: AircraftState, name: str = "acc"
+        self, params: AccelParams, name: str = "acc"
     ) -> None:
         super().__init__(
             params,
-            state,
             name=name,
             reading_names=["acc_x", "acc_y", "acc_z"],
             reading_units=["g", "g", "g"],
@@ -61,13 +59,12 @@ class Accel(Sensor):
 
         self.ideal_value = np.zeros(3)
         self.noisy_value = np.zeros(3)
-        self.prev_noisy_value = np.zeros(3)
 
-    def get_ideal_value(self, t: float) -> np.ndarray:
-        R_vb = self.state.R_vb
-        v_dot = self.state.body_acceleration
-        omega = self.state.angular_rates
-        v = self.state.body_velocity
+    def get_ideal_value(self, state: AircraftState, t: float) -> np.ndarray:
+        R_vb = state.R_vb
+        v_dot = state.body_acceleration
+        omega = state.angular_rates
+        v = state.body_velocity
         acc = v_dot + np.cross(omega, v) - R_vb @ np.array([0.0, 0.0, g])
         return acc / g
 

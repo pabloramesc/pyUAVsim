@@ -1,70 +1,44 @@
-from dataclasses import dataclass
-from typing import Optional
-
-import numpy as np
-
 from ..aircraft.aircraft_state import AircraftState
+
 from .accel import Accel, AccelParams
 from .airspeed import Airspeed, AirspeedParams
 from .baro import Baro, BaroParams
 from .compass import Compass, CompassParams
 from .gps import GPS, GPSParams
 from .gyro import Gyro, GyroParams
-from .sensor import Sensor, SensorReading
-
-
-@dataclass
-class SensorReadings:
-    accel: SensorReading
-    gyro: SensorReading
-    baro: SensorReading
-    airspeed: SensorReading
-    compass: SensorReading
-    gps: SensorReading
-
-    def as_array(self) -> np.ndarray:
-        return np.hstack(
-            [
-                self.accel.data,
-                self.gyro.data,
-                self.baro.data,
-                self.airspeed.data,
-                self.compass.data,
-                self.gps.data,
-            ]
-        )
+from .sensor import Sensor
+from .sensor_reading import SensorReadings
 
 
 class SensorSystem:
     def __init__(
         self,
-        state: AircraftState,
-        acc_params: Optional[AccelParams] = None,
-        gyr_params: Optional[GyroParams] = None,
-        baro_params: Optional[BaroParams] = None,
-        airspeed_params: Optional[AirspeedParams] = None,
-        compass_params: Optional[CompassParams] = None,
-        gps_params: Optional[GPSParams] = None,
+        acc_params: AccelParams | None = None,
+        gyr_params: GyroParams | None = None,
+        baro_params: BaroParams | None = None,
+        airspeed_params: AirspeedParams | None = None,
+        compass_params: CompassParams | None = None,
+        gps_params: GPSParams | None = None,
     ) -> None:
-        self.state = state
+        self.t = 0.0
 
         acc_params = acc_params or AccelParams()
-        self.acc = Accel(acc_params, state)
+        self.acc = Accel(acc_params)
 
         gyr_params = gyr_params or GyroParams()
-        self.gyr = Gyro(gyr_params, state)
+        self.gyr = Gyro(gyr_params)
 
         baro_params = baro_params or BaroParams()
-        self.baro = Baro(baro_params, state)
+        self.baro = Baro(baro_params)
 
         airspeed_params = airspeed_params or AirspeedParams()
-        self.airspeed = Airspeed(airspeed_params, state)
+        self.airspeed = Airspeed(airspeed_params)
 
         compass_params = compass_params or CompassParams()
-        self.compass = Compass(compass_params, state)
+        self.compass = Compass(compass_params)
 
         gps_params = gps_params or GPSParams()
-        self.gps = GPS(gps_params, state)
+        self.gps = GPS(gps_params)
 
         self.sensors: list[Sensor] = [
             self.acc,
@@ -75,13 +49,22 @@ class SensorSystem:
             self.gps,
         ]
 
-    def initialize(self, t: float) -> None:
+    def initialize(self, state: AircraftState, t: float = 0.0) -> None:
+        self.t = t
         for sensor in self.sensors:
-            sensor.initialize(t)
+            sensor.initialize(state, t)
 
-    def update(self, t: float) -> None:
+    def update(self, state: AircraftState, dt: float) -> SensorReadings:
+        """Sample the current aircraft state and advance the sensor clock."""
+        if not 0.0 < dt < float("inf"):
+            raise ValueError("dt must be finite and positive.")
+
         for sensor in self.sensors:
-            sensor.update(t)
+            sensor.update(state, self.t)
+
+        readings = self.read(self.t)
+        self.t += dt
+        return readings
 
     def read(self, t: float) -> SensorReadings:
         return SensorReadings(

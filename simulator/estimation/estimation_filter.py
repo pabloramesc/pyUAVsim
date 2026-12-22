@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-from simulator.sensors.sensor_system import SensorReadings
+from simulator.sensors.sensor_reading import SensorReadings
 from simulator.utils.types import FloatLike
 
 import numpy as np

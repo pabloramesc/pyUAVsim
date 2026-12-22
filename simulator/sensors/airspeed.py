@@ -36,11 +36,10 @@ class AirspeedParams(SensorParams):
 class Airspeed(Sensor):
 
     def __init__(
-        self, params: AirspeedParams, state: AircraftState, name: str = "asp"
+        self, params: AirspeedParams, name: str = "asp"
     ) -> None:
         super().__init__(
             params,
-            state,
             name=name,
             reading_names=["diff_pressure"],
             reading_units=["kPa"],
@@ -50,12 +49,11 @@ class Airspeed(Sensor):
 
         self.ideal_value = np.zeros(1)
         self.noisy_value = np.zeros(1)
-        self.prev_noisy_value = np.zeros(1)
 
-    def get_ideal_value(self, t: float) -> np.ndarray:
-        h = self.state.altitude
+    def get_ideal_value(self, state: AircraftState, t: float) -> np.ndarray:
+        h = state.altitude
         rho = isa_density(h)
-        Va = self.state.airspeed
+        Va = state.airspeed
         p = 0.5 * rho * Va**2
         return np.array([p]) * 1e-3  # Convert to kPa
 

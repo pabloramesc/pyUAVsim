@@ -6,11 +6,14 @@ https://opensource.org/licenses/MIT
 """
 
 from abc import ABC, abstractmethod
+from collections import deque
 from dataclasses import dataclass
+from math import floor, isfinite
 
 import numpy as np
 
 from simulator.aircraft import AircraftState
+from simulator.sensors.sensor_reading import SensorReading
 
 
 @dataclass
@@ -31,25 +34,12 @@ class SensorParams(ABC):
     reading_delay: float
 
 
-@dataclass(frozen=True)
-class SensorReading:
-    time: float
-    data: np.ndarray
-    is_new: bool = True
-    sensor_name: str | None = None
-    sensor_id: int | None = None
-    reading_names: list[str] | None = None
-    reading_units: list[str] | None = None
-
-
 class Sensor(ABC):
-
     _count = 0
 
     def __init__(
         self,
         params: SensorParams,
-        state: AircraftState,
         name: str | None = None,
         reading_names: list[str] | None = None,
         reading_units: list[str] | None = None,
@@ -60,8 +50,6 @@ class Sensor(ABC):
         ----------
         params : SensorParams
             Parameters of the sensor
-        state : AircraftState
-            Aircraft's state class instance
         name : str, optional
             Name of the sensor, by default None
         reading_names : list[str], optional
@@ -69,11 +57,14 @@ class Sensor(ABC):
         reading_units : list[str], optional
             Units of each reading provided by the sensor, by default None
         """
+        if not isfinite(params.sample_rate) or params.sample_rate <= 0.0:
+            raise ValueError("Sensor sample rate must be finite and positive.")
+        if not isfinite(params.reading_delay) or params.reading_delay < 0.0:
+            raise ValueError("Sensor reading delay must be finite and nonnegative.")
+
         self.sample_rate = params.sample_rate
         self.sample_period = 1.0 / params.sample_rate
         self.reading_delay = params.reading_delay
-
-        self.state = state
 
         Sensor._count += 1
         self.id = Sensor._count
@@ -83,75 +74,50 @@ class Sensor(ABC):
         self.reading_units = reading_units
 
         self.last_update_time = 0.0
-        self.ideal_value: np.ndarray | None = None  # ideal measurement
-        self.noisy_value: np.ndarray | None = None  # real measurement (ideal + noise)
-        self.prev_noisy_value: np.ndarray | None = (
-            None  # previous reading to simulate reading delay
-        )
+        self.ideal_value: np.ndarray | None = None
+        self.noisy_value: np.ndarray | None = None
 
-    def initialize(self, t: float) -> None:
-        """
-        Initilizate the sensor by setting `last_update_time` with `t` and forcing update for `last_reading`
-        and `prev_reading`.
+        self._next_sample_time = 0.0
+        self._pending_readings: deque[tuple[float, np.ndarray]] = deque()
+        self._available_reading: tuple[float, np.ndarray] | None = None
+        self._last_reading: tuple[float, np.ndarray] | None = None
 
-        Parameters
-        ----------
-        t : float
-            Current simulation time in seconds
-        """
+    def initialize(self, state: AircraftState, t: float) -> None:
+        """Initialize the sensor with a measurement available at time t."""
         self.last_update_time = t
-        self.ideal_value = self.get_ideal_value(t)
+        self._next_sample_time = t + self.sample_period
+        self.ideal_value = self.get_ideal_value(state, t)
         self.noisy_value = self.get_noisy_value(t)
-        self.prev_noisy_value = self.noisy_value
+
+        self._pending_readings.clear()
+        self._available_reading = (t, self.noisy_value)
+        self._last_reading = None
 
     def needs_update(self, t: float) -> bool:
-        """
-        Check if enough time has passed since last update.
+        """Check whether the next scheduled sampling time has been reached."""
+        return t + 1e-9 >= self._next_sample_time
 
-        Parameters
-        ----------
-        t : float
-            Current simulation time in seconds
-
-        Returns
-        -------
-        bool
-            `True` if update for the sensor is needed and `False` if not enough time has passed since last update
-        """
-        if t >= self.last_update_time + self.sample_period:
-            return True  # if sample period is completed the sensor needs an update
-        return False  # if not enough time has passed to be updated
-
-    def update(self, t: float, force: bool = False) -> bool:
-        """
-        Compute new sensor sample and reading if needed.
-
-        Parameters
-        ----------
-        t : float
-            Current simulation time in seconds
-
-        force : bool, optinal
-            Force measurement and reading update regardless of sample period, by default False
-
-        Returns
-        -------
-        bool
-            `True` if update was done or `False` if not enought time has passed since last update
-        """
-        if self.needs_update(t) or force:
-            self.last_update_time = t
-            self.ideal_value = self.get_ideal_value(t)
-            self.prev_noisy_value = (
-                self.noisy_value
-            )  # store previous reading to simulate buffer delay
-            self.noisy_value = self.get_noisy_value(t)
-            return True
-        else:
+    def update(self, state: AircraftState, t: float, force: bool = False) -> bool:
+        """Sample the supplied state if a measurement is due."""
+        if self._available_reading is None:
+            raise ValueError("Sensor must be initialized before update.")
+        if not self.needs_update(t) and not force:
             return False
 
+        self.last_update_time = t
+        self.ideal_value = self.get_ideal_value(state, t)
+        self.noisy_value = self.get_noisy_value(t)
+        self._pending_readings.append((t, self.noisy_value))
+
+        # Keep the sampling schedule independent of simulation step rounding.
+        if self.needs_update(t):
+            periods = floor((t + 1e-9 - self._next_sample_time) / self.sample_period) + 1
+            self._next_sample_time += periods * self.sample_period
+
+        return True
+
     @abstractmethod
-    def get_ideal_value(self, t: float) -> np.ndarray:
+    def get_ideal_value(self, state: AircraftState, t: float) -> np.ndarray:
         """Interface method to implement the sensor measurement model.
         The `ideal_value` is the ideal measurement calculated from the aircraft's state without noise.
         """
@@ -162,37 +128,28 @@ class Sensor(ABC):
         The `noisy_value` is the real measurement with noise and digitalization.
         """
 
+    def _get_available_reading(self, t: float) -> tuple[float, np.ndarray]:
+        if self._available_reading is None:
+            raise ValueError("Sensor must be initialized before reading.")
+
+        while self._pending_readings:
+            sample_time, _ = self._pending_readings[0]
+            if sample_time + self.reading_delay > t + 1e-9:
+                break
+            self._available_reading = self._pending_readings.popleft()
+
+        return self._available_reading
+
     def read(self, t: float) -> SensorReading:
+        """Return the latest available measurement at time t.
+
+        A measurement is new only on its first read after becoming available.
+        The timestamp is the actual sampling time, including for delayed data.
         """
-        Get the current reading of the sensor.
-        If reading delay has passed since last update, returns the last reading (`noisy_value`).
-        Otherwise, it returns the previous reading (`prev_noisy_value`).
-
-        Parameters
-        ----------
-        t : float
-            Current simulation time in seconds
-
-        Returns
-        -------
-        SensorReading
-            Current sensor reading with timestamp and metadata
-        """
-        # if reading delay is completed
-        if t >= self.last_update_time + self.reading_delay:
-            if self.noisy_value is None:
-                raise ValueError("Sensor noisy_value is not initialized.")
-            data_value = self.noisy_value
-            data_time = self.last_update_time
-            is_new = True
-
-        # if not enough time has passed
-        else:
-            if self.prev_noisy_value is None:
-                raise ValueError("Sensor prev_noisy_value is not initialized.")
-            data_value = self.prev_noisy_value
-            data_time = self.last_update_time - self.sample_period
-            is_new = False
+        reading = self._get_available_reading(t)
+        data_time, data_value = reading
+        is_new = reading is not self._last_reading
+        self._last_reading = reading
 
         return SensorReading(
             time=data_time,
@@ -205,23 +162,5 @@ class Sensor(ABC):
         )
 
     def get_data_time(self, t: float) -> float:
-        """
-        Returns the simulation timestamp of the data currently available
-        to be read, accounting for the reading delay.
-
-        Parameters
-        ----------
-        t : float
-            Current simulation time in seconds
-
-        Returns
-        -------
-        float
-            Timestamp of the data currently available to be read
-        """
-        # If the delay has passed, we are seeing the latest update
-        if t >= self.last_update_time + self.reading_delay:
-            return self.last_update_time
-
-        # Otherwise, we are still seeing the previous buffered value
-        return self.last_update_time - self.sample_period
+        """Return the timestamp of the available measurement without consuming it."""
+        return self._get_available_reading(t)[0]

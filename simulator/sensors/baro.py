@@ -36,11 +36,10 @@ class BaroParams(SensorParams):
 class Baro(Sensor):
 
     def __init__(
-        self, params: BaroParams, state: AircraftState, name: str = "baro"
+        self, params: BaroParams, name: str = "baro"
     ) -> None:
         super().__init__(
             params,
-            state,
             name=name,
             reading_names=["abs_pressure"],
             reading_units=["kPa"],
@@ -50,10 +49,9 @@ class Baro(Sensor):
 
         self.ideal_value = np.zeros(1)
         self.noisy_value = np.zeros(1)
-        self.prev_noisy_value = np.zeros(1)
 
-    def get_ideal_value(self, t: float) -> np.ndarray:
-        h = self.state.altitude
+    def get_ideal_value(self, state: AircraftState, t: float) -> np.ndarray:
+        h = state.altitude
         p = isa_pressure(h)
         return np.array([p]) * 1e-3  # Convert to kPa
 

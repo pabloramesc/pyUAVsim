@@ -1,6 +1,6 @@
 import numpy as np
 from .estimation_filter import EstimationFilter, EstimatedState
-from ..sensors.sensor_system import SensorReadings
+from ..sensors.sensor_reading import SensorReadings
 from .alpha_filter import AlphaFilter
 from ..math.angles import wrap_angle_2pi
 
