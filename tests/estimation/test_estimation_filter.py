@@ -3,6 +3,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from pyuavsim.environment.constants import EARTH_GRAVITY_CONSTANT as g
+from pyuavsim.environment.isa import isa_density, isa_pressure
 from pyuavsim.estimation.alpha_filter import AlphaFilter
 from pyuavsim.estimation.model_inversion import ModelInversionFilter
 from pyuavsim.sensors.sensor_reading import SensorReading, StandardSensorReadings
@@ -88,3 +90,79 @@ def test_model_inversion_compass_wraps_at_north():
     readings = replace(readings, compass=reading([1.0], 0.1, 0.1))
     state = estimator.update(readings, dt=0.01)
     assert abs(np.rad2deg(np.angle(np.exp(1j * state.yaw)))) < 1.0
+
+
+@pytest.mark.parametrize("roll_deg,pitch_deg", [(35.0, -15.0), (-35.0, 15.0)])
+def test_model_inversion_unaccelerated_attitude(roll_deg, pitch_deg):
+    roll, pitch = np.deg2rad([roll_deg, pitch_deg])
+    # Ideal specific force in g for unaccelerated flight (uavbook §8.3.4).
+    accel = [
+        np.sin(pitch),
+        -np.cos(pitch) * np.sin(roll),
+        -np.cos(pitch) * np.cos(roll),
+    ]
+    readings = replace(standard_readings(), accel=reading(accel))
+
+    estimate = ModelInversionFilter().update(readings, dt=0.01)
+
+    np.testing.assert_allclose([estimate.roll, estimate.pitch], [roll, pitch], atol=1e-6)
+
+
+def test_model_inversion_coordinated_turn_limitation():
+    # An ideal coordinated level turn has zero lateral specific force, even
+    # though the bank angle is nonzero. Gravity-only inversion cannot recover it.
+    airspeed = 25.0
+    radius = 100.0
+    roll = np.arctan(airspeed**2 / (g * radius))
+    yaw_rate = airspeed / radius
+    rates = np.array([0.0, yaw_rate * np.sin(roll), yaw_rate * np.cos(roll)])
+    gravity = np.array([0.0, g * np.sin(roll), g * np.cos(roll)])
+    specific_force = (np.cross(rates, [airspeed, 0.0, 0.0]) - gravity) / g
+    readings = replace(
+        standard_readings(),
+        accel=reading(specific_force),
+        gyro=reading(np.rad2deg(rates)),
+    )
+
+    estimate = ModelInversionFilter().update(readings, dt=0.01)
+
+    assert np.rad2deg(roll) > 30.0
+    assert estimate.roll == pytest.approx(0.0, abs=1e-12)
+    np.testing.assert_allclose(estimate.angular_rates, rates)
+
+
+def test_model_inversion_holds_gps_position_between_samples():
+    readings = replace(standard_readings(), gps=reading([0.0, 0.0, 30.0, 25.0, 0.0]))
+    estimator = ModelInversionFilter()
+    estimator.update(readings, dt=0.01)
+
+    held = replace(readings, gps=replace(readings.gps, is_new=False))
+    for _ in range(99):
+        estimate = estimator.update(held, dt=0.01)
+        assert estimate.pn == pytest.approx(0.0)
+        assert estimate.groundspeed == pytest.approx(25.0)
+
+    updated = replace(readings, gps=reading([25.0, 0.0, 30.0, 25.0, 0.0], 1.0, 1.0))
+    assert estimator.update(updated, dt=0.01).pn == pytest.approx(25.0)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="Constant-density inversion does not match the ISA-based sensors.",
+)
+@pytest.mark.parametrize(
+    "field,expected,tolerance", [("altitude", 1000.0, 0.1), ("airspeed", 25.0, 0.01)]
+)
+def test_model_inversion_noiseless_isa_air_data(field, expected, tolerance):
+    altitude = 1000.0
+    airspeed = 25.0
+    readings = replace(
+        standard_readings(),
+        baro=reading([isa_pressure(altitude) / 1000.0]),
+        airspeed=reading([0.5 * isa_density(altitude) * airspeed**2 / 1000.0]),
+    )
+
+    estimate = ModelInversionFilter().update(readings, dt=0.01)
+
+    assert getattr(estimate, field) == pytest.approx(expected, abs=tolerance)
