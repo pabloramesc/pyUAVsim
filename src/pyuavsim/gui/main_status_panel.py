@@ -1,13 +1,13 @@
 """
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2024 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
 
-from typing import Any, override
+from typing import override
 
-from pyuavsim.aircraft import AircraftState, ControlDeltas
+from pyuavsim.aircraft import AircraftState, ControlInputs
 from pyuavsim.gui.attitude_view import AttitudeView
 from pyuavsim.gui.horizontal_bar_view import HorizontalBarView
 from pyuavsim.gui.panel_base import Panel
@@ -114,7 +114,7 @@ class MainStatusPanel(Panel):
         self.altitude_plot.update_plot()
         self.airspeed_plot.update_plot()
 
-    def update_views(self, state: AircraftState, deltas: ControlDeltas) -> None:
+    def update_views(self, state: AircraftState, deltas: ControlInputs) -> None:
         """
         Update the attitude and control deltas views.
 
@@ -137,7 +137,9 @@ class MainStatusPanel(Panel):
         self.delta_t_view.update_view(deltas.delta_t)
 
     @override
-    def update(self, state: AircraftState, deltas: ControlDeltas, pause: float = 0.01) -> None:
+    def update(
+        self, state: AircraftState, deltas: ControlInputs, pause: float = 0.01
+    ) -> None:
         """
         Update the attitude and control deltas view;
         and the position, altitude, and airspeed plots.

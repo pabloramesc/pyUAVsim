@@ -1,15 +1,17 @@
 """
- Copyright (c) 2025 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2025 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
+
 import time
 from dataclasses import dataclass
 from multiprocessing import Queue
-from pyuavsim.aircraft import AircraftState, ControlDeltas
+
+from pyuavsim.aircraft import AircraftState, ControlInputs
 from pyuavsim.autopilot import AutopilotStatus
-from pyuavsim.autopilot.mission_control import MissionControl, RouteManager
+from pyuavsim.autopilot.mission_control import MissionControl
 
 
 @dataclass
@@ -18,7 +20,7 @@ class SimulationData:
     t_sim: float
     k_sim: int
     uav_state: AircraftState
-    control_deltas: ControlDeltas
+    control_deltas: ControlInputs
     autopilot_status: AutopilotStatus
     mission_control: MissionControl
 

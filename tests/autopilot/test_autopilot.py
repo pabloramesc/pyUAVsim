@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
-from pyuavsim.aircraft.control_deltas import ControlDeltas
+from pyuavsim.aircraft.control_inputs import ControlInputs
 from pyuavsim.autopilot import Autopilot, AutopilotConfig, FlightCommand, FlightControl
 from pyuavsim.estimation.estimation_filter import EstimatedState
 
@@ -24,9 +24,19 @@ def configured_gains():
 
 def estimated_state():
     return EstimatedState(
-        roll=0.1, pitch=0.02, yaw=0.0, p=0.01, q=0.02, r=0.03,
-        airspeed=25.0, altitude=50.0, pn=0.0, pe=0.0, pd=-50.0,
-        groundspeed=25.0, course_angle=0.0,
+        roll=0.1,
+        pitch=0.02,
+        yaw=0.0,
+        p=0.01,
+        q=0.02,
+        r=0.03,
+        airspeed=25.0,
+        altitude=50.0,
+        pn=0.0,
+        pe=0.0,
+        pd=-50.0,
+        groundspeed=25.0,
+        course_angle=0.0,
     )
 
 
@@ -40,10 +50,14 @@ def test_estimated_state_feedback_matches_existing_control_laws():
     for dt in (0.01, 0.02, 0.01):
         control = autopilot.update(state, commands, dt)
         roll = reference.course_hold_with_roll(commands.course, state.course_angle, dt)
-        pitch = reference.altitude_hold_with_pitch(commands.altitude, state.altitude, dt)
-        expected = ControlDeltas(max_angle=np.deg2rad(45.0))
+        pitch = reference.altitude_hold_with_pitch(
+            commands.altitude, state.altitude, dt
+        )
+        expected = ControlInputs(max_angle=np.deg2rad(45.0))
         expected.delta_a = reference.roll_hold_with_aileron(roll, state.roll, state.p)
-        expected.delta_e = reference.pitch_hold_with_elevator(pitch, state.pitch, state.q)
+        expected.delta_e = reference.pitch_hold_with_elevator(
+            pitch, state.pitch, state.q
+        )
         expected.delta_r = reference.yaw_damper_with_rudder(state.r, dt)
         expected.delta_r += reference.turn_coordination_with_rudder(
             state.yaw_rate, state.groundspeed, state.roll, dt
@@ -61,9 +75,7 @@ def test_estimated_state_feedback_matches_existing_control_laws():
 def test_partial_commands_retain_targets_and_direct_attitude_is_supported():
     autopilot = Autopilot(configured_gains())
     state = estimated_state()
-    first = autopilot.update(
-        state, FlightCommand(course=0.3, altitude=55.0), dt=0.01
-    )
+    first = autopilot.update(state, FlightCommand(course=0.3, altitude=55.0), dt=0.01)
     first_delta = first.delta.copy()
     initial_roll_target = autopilot.status.target_roll
 
@@ -85,7 +97,7 @@ def test_partial_commands_retain_targets_and_direct_attitude_is_supported():
 
 
 def test_reset_clears_all_controller_history():
-    initial_control = ControlDeltas(np.array([0.0, -0.1, 0.0, 0.6]))
+    initial_control = ControlInputs(np.array([0.0, -0.1, 0.0, 0.6]))
     autopilot = Autopilot(configured_gains(), initial_control)
     state = estimated_state()
     commands = FlightCommand(course=0.3, altitude=55.0, airspeed=27.0)

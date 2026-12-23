@@ -1,14 +1,19 @@
 """
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2024 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
 
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
-from pyuavsim.aircraft import load_airframe_parameters_from_yaml, PropulsionModel, AircraftState, ControlDeltas
+from pyuavsim.aircraft import (
+    AircraftState,
+    ControlInputs,
+    PropulsionModel,
+    load_airframe_parameters_from_yaml,
+)
 
 # Load parameters from yaml file
 params_file = r"config/aerosonde_parameters.yaml"
@@ -30,9 +35,11 @@ torque_results = []
 for dt in delta_throttle:
     thrust = []
     torque = []
-    deltas = ControlDeltas(np.array([0.0, 0.0, 0.0, dt]))
+    deltas = ControlInputs(np.array([0.0, 0.0, 0.0, dt]))
     for va in airspeed:
-        state = AircraftState(np.array([0.0, 0.0, 0.0, va, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]))
+        state = AircraftState(
+            np.array([0.0, 0.0, 0.0, va, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        )
         f = model.propulsion_force(state, deltas)
         m = model.propulsion_moment(state, deltas)
         thrust.append(f)
@@ -46,21 +53,21 @@ plt.figure(figsize=(10, 5))
 # Plotting thrust versus airspeed
 plt.subplot(1, 2, 1)
 for i, dt in enumerate(delta_throttle):
-    plt.plot(airspeed, thrust_results[i], label=f'{dt*Vmax:.1f} V')
-plt.xlabel('airspeed (m/s)')
-plt.ylabel('thrust (N)')
-plt.legend(title='Voltage')
-plt.title('Propeller thrust vs airspeed')
+    plt.plot(airspeed, thrust_results[i], label=f"{dt * Vmax:.1f} V")
+plt.xlabel("airspeed (m/s)")
+plt.ylabel("thrust (N)")
+plt.legend(title="Voltage")
+plt.title("Propeller thrust vs airspeed")
 plt.grid(True)
 
 # Plotting torque versus airspeed
 plt.subplot(1, 2, 2)
 for i, dt in enumerate(delta_throttle):
-    plt.plot(airspeed, torque_results[i], label=f'{dt*Vmax:.1f} V')
-plt.xlabel('airspeed (m/s)')
-plt.ylabel('torque (Nm)')
-plt.legend(title='Voltage')
-plt.title('Motor torque vs airspeed')
+    plt.plot(airspeed, torque_results[i], label=f"{dt * Vmax:.1f} V")
+plt.xlabel("airspeed (m/s)")
+plt.ylabel("torque (Nm)")
+plt.legend(title="Voltage")
+plt.title("Motor torque vs airspeed")
 plt.grid(True)
 
 plt.tight_layout()

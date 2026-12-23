@@ -1,29 +1,26 @@
 """
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2024 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
 
 import time
 from multiprocessing import Process, Queue
 
 from matplotlib import pyplot as plt
-from matplotlib.animation import FuncAnimation
 
-from pyuavsim.gui import AttitudePositionPanel
-
-from pyuavsim.utils.simulation_data import SimulationData, SimulationDataConnector
 from pyuavsim.aircraft import (
     AircraftDynamics,
-    ControlDeltas,
+    ControlInputs,
     load_airframe_parameters_from_yaml,
 )
 from pyuavsim.autopilot import Autopilot, AutopilotConfig
 from pyuavsim.autopilot.mission_control import MissionControl
 from pyuavsim.autopilot.waypoints import load_waypoints_from_txt
 from pyuavsim.cli import SimConsole
-from pyuavsim.gui.attitude_position_animation import AttitudePositionAnimation
+from pyuavsim.gui import AttitudePositionPanel
+from pyuavsim.utils.simulation_data import SimulationData
 
 
 def simulation_process(q: Queue):
@@ -36,9 +33,9 @@ def simulation_process(q: Queue):
     x_trim, delta_trim = uav.trim(Va=25.0)
 
     config = AutopilotConfig()
-    trim_control = ControlDeltas(delta_trim)
+    trim_control = ControlInputs(delta_trim)
     config.calculate_control_gains(aerosonde_params, uav.state, trim_control)
-    autopilot = Autopilot(config, initial_control=trim_control)
+    autopilot = Autopilot(config, deltas0=trim_control)
 
     waypoints_file = r"config/go_waypoint.wp"
     waypoints_list = load_waypoints_from_txt(waypoints_file)
@@ -72,6 +69,7 @@ def simulation_process(q: Queue):
         if sim_t > time.time() - t0:
             time.sleep(max(dt, sim_t - (time.time() - t0)))
 
+
 def visualization_process(q: Queue):
     cli = SimConsole()
     gui = AttitudePositionPanel()
@@ -89,6 +87,7 @@ def visualization_process(q: Queue):
             cli.update(sim_data, q.qsize())
             gui.update(sim_data.uav_state, pause=0.01)
 
+
 def visualization_process2(q: Queue):
     # Crear la figura y el eje 3D
     fig = plt.figure()
@@ -104,7 +103,7 @@ def visualization_process2(q: Queue):
 
     # Inicializar las listas de datos para la posición
     pos_log = ([], [], [])
-    line, = ax.plot([], [], [])
+    (line,) = ax.plot([], [], [])
 
     def update(frame):
         sim_data: SimulationData = None
@@ -116,7 +115,7 @@ def visualization_process2(q: Queue):
                 pos_log[2].append(-sim_data.uav_state.pd)
             except:
                 break
-            
+
         if sim_data:
             print(q.qsize())
             line.set_data(pos_log[0], pos_log[1])
@@ -130,7 +129,7 @@ def visualization_process2(q: Queue):
         # fig.canvas.flush_events()
         plt.pause(0.01)  # Pausa para permitir que se renderice el gráfico
 
-        return line,
+        return (line,)
 
     while True:
         update(None)
@@ -150,4 +149,3 @@ if __name__ == "__main__":
 
     sim_process.join()
     vis_process.join()
-

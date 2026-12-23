@@ -1,8 +1,8 @@
 """
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2024 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
 
 from dataclasses import dataclass
@@ -11,7 +11,7 @@ import numpy as np
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.airframe_parameters import AirframeParameters
-from pyuavsim.aircraft.control_deltas import ControlDeltas
+from pyuavsim.aircraft.control_inputs import ControlInputs
 from pyuavsim.aircraft.propulsion_model import PropulsionModel
 from pyuavsim.environment.constants import EARTH_GRAVITY_CONSTANT as g
 from pyuavsim.math.numeric_differentiation import jacobian
@@ -19,7 +19,6 @@ from pyuavsim.math.numeric_differentiation import jacobian
 
 @dataclass
 class AutopilotConfig:
-
     ##### CONTROL LIMITS #####
     # aileron deflection limits (deflection angle in rads)
     max_aileron = np.deg2rad(+45.0)
@@ -143,7 +142,7 @@ class AutopilotConfig:
         self,
         params: AirframeParameters,
         state_trim: AircraftState,
-        deltas_trim: ControlDeltas,
+        deltas_trim: ControlInputs,
     ) -> None:
         """
         Calculate all control gains for the autopilot system.
@@ -165,7 +164,6 @@ class AutopilotConfig:
         self._calculate_sideslip_gains(params, state_trim)
         self._calculate_yaw_damper_gains(params, state_trim, deltas_trim)
         self._update_min_turn_radius(params, state_trim)
-        pass
 
     def _calculate_roll_gains(
         self, params: AirframeParameters, state_trim: AircraftState
@@ -228,7 +226,7 @@ class AutopilotConfig:
         self,
         params: AirframeParameters,
         state_trim: AircraftState,
-        deltas_trim: ControlDeltas,
+        deltas_trim: ControlInputs,
     ) -> None:
         Va_trim = state_trim.airspeed
         # Propulsion Model
@@ -272,11 +270,9 @@ class AutopilotConfig:
     ) -> None:
         R_turn = state_trim.groundspeed**2 / (g * np.tan(self.max_roll))
 
-        if self.min_turn_radius < R_turn:
-            self.min_turn_radius = R_turn
+        self.min_turn_radius = max(self.min_turn_radius, R_turn)
 
-        if self.wait_orbit_radius < 2 * R_turn:
-            self.wait_orbit_radius = 2 * R_turn
+        self.wait_orbit_radius = max(self.wait_orbit_radius, 2 * R_turn)
 
         self.max_turn_ratio = g * np.tan(self.max_roll) / state_trim.groundspeed
 
@@ -284,7 +280,7 @@ class AutopilotConfig:
         self,
         params: AirframeParameters,
         state_trim: AircraftState,
-        deltas_trim: ControlDeltas,
+        deltas_trim: ControlInputs,
     ) -> None:
         rho_S = params.rho * params.S
         Va_trim = state_trim.airspeed

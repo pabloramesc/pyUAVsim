@@ -8,7 +8,7 @@ https://opensource.org/licenses/MIT
 import numpy as np
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
-from pyuavsim.aircraft.control_deltas import ControlDeltas
+from pyuavsim.aircraft.control_inputs import ControlInputs
 from pyuavsim.autopilot.autopilot_config import AutopilotConfig
 from pyuavsim.autopilot.autopilot_status import AutopilotStatus
 from pyuavsim.autopilot.flight_control import FlightCommand, FlightControl
@@ -21,12 +21,12 @@ class Autopilot:
     """Compute aircraft control inputs from flight commands and state feedback."""
 
     def __init__(
-        self, config: AutopilotConfig, initial_control: ControlDeltas | None = None
+        self, config: AutopilotConfig, initial_control: ControlInputs | None = None
     ) -> None:
         self.config = config
         self.flight_control = FlightControl(config)
         self.mode: str | None = None
-        self._initial_control = ControlDeltas(
+        self._initial_control = ControlInputs(
             initial_control.delta if initial_control is not None else None,
             max_angle=np.deg2rad(45.0),
         )
@@ -36,7 +36,7 @@ class Autopilot:
         """Reset the controller history and restore initial control inputs."""
         self.flight_control.reset()
         self.status = AutopilotStatus()
-        self.control_deltas = ControlDeltas(
+        self.control_deltas = ControlInputs(
             self._initial_control.delta, self._initial_control.max_angle
         )
         self._hold_course = False
@@ -47,7 +47,7 @@ class Autopilot:
         state: EstimatedState | AircraftState,
         commands: FlightCommand,
         dt: float,
-    ) -> ControlDeltas:
+    ) -> ControlInputs:
         """Update flight control targets and compute the commanded control inputs.
 
         Direct roll and pitch commands take precedence over course and altitude.
@@ -61,7 +61,7 @@ class Autopilot:
         self.status.update_aircraft_state(state)
         self._update_targets(state, commands, dt)
 
-        control = ControlDeltas(max_angle=self._initial_control.max_angle)
+        control = ControlInputs(max_angle=self._initial_control.max_angle)
         control.delta_a = self.flight_control.roll_hold_with_aileron(
             self.status.target_roll, state.roll, state.p
         )
@@ -116,21 +116,21 @@ class Autopilot:
         else:
             raise ValueError("invalid autopilot mode!")
 
-    def run_manual_mode(self, joystick: ControlDeltas) -> ControlDeltas:
-        return ControlDeltas(joystick.delta, 0.25 * np.pi)
+    def run_manual_mode(self, joystick: ControlInputs) -> ControlInputs:
+        return ControlInputs(joystick.delta, 0.25 * np.pi)
 
     def run_fbw_mode(
-        self, dt: float, state: AircraftState, joystick: ControlDeltas
-    ) -> ControlDeltas:
+        self, dt: float, state: AircraftState, joystick: ControlInputs
+    ) -> ControlInputs:
         # TODO: Implement fly-by-wire control.
         raise NotImplementedError("Fly-by-wire mode is not implemented.")
 
     def run_cruise_mode(
-        self, dt: float, state: AircraftState, joystick: ControlDeltas
-    ) -> ControlDeltas:
+        self, dt: float, state: AircraftState, joystick: ControlInputs
+    ) -> ControlInputs:
         # TODO: Implement cruise control.
         raise NotImplementedError("Cruise mode is not implemented.")
 
-    def run_auto_mode(self, dt: float, state: AircraftState) -> ControlDeltas:
+    def run_auto_mode(self, dt: float, state: AircraftState) -> ControlInputs:
         # TODO: Implement automatic mode dispatch.
         raise NotImplementedError("Automatic mode is not implemented.")

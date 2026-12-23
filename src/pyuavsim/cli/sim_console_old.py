@@ -1,8 +1,8 @@
 """
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2024 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
 
 import numpy as np
@@ -10,12 +10,18 @@ from rich.console import Console
 from rich.table import Table
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
-from pyuavsim.aircraft.control_deltas import ControlDeltas
+from pyuavsim.aircraft.control_inputs import ControlInputs
 from pyuavsim.autopilot.autopilot_status import AutopilotStatus
 from pyuavsim.autopilot.mission_control import MissionControl
 from pyuavsim.autopilot.route_manager import RouteManager
+from pyuavsim.autopilot.waypoint_actions import (
+    GoWaypoint,
+    OrbitAlt,
+    OrbitTime,
+    OrbitTurns,
+    SetAirspeed,
+)
 from pyuavsim.autopilot.waypoints import Waypoint
-from pyuavsim.autopilot.waypoint_actions import OrbitTurns, OrbitTime, OrbitAlt, GoWaypoint, SetAirspeed
 from pyuavsim.utils.readable import seconds_to_dhms, seconds_to_hhmmss
 
 
@@ -76,7 +82,7 @@ class SimConsoleOld:
                 "Not valid style parameter! Valid options are 'simple' or 'table'."
             )
 
-    def print_control_deltas(self, deltas: ControlDeltas, style="simple") -> None:
+    def print_control_deltas(self, deltas: ControlInputs, style="simple") -> None:
         """
         Prints the control deltas for the aircraft.
 
@@ -228,7 +234,7 @@ class SimConsoleOld:
                 f"{wp.pn:.2f}",
                 f"{wp.pe:.2f}",
                 f"{wp.h:.2f}",
-                f"{wp.action_code.replace("_", " ")}",
+                f"{wp.action_code.replace('_', ' ')}",
                 f"{wp.params}",
                 f"{self._action_status(wp)}",
                 style=color,
@@ -243,23 +249,22 @@ class SimConsoleOld:
         if wp.action_code == "ORBIT_TURNS":
             orbit_turns: OrbitTurns = wp.action
             return f"Turns: {orbit_turns.completed_turns:.1f}"
-        
+
         if wp.action_code == "ORBIT_TIME":
             orbit_time: OrbitTime = wp.action
             return f"Time: {orbit_time.elapsed_time:.2f} s"
-        
+
         if wp.action_code == "ORBIT_ALT":
             orbit_alt: OrbitAlt = wp.action
             return f"Alt: {orbit_alt.current_altitude} m"
-        
+
         if wp.action_code == "GO_WAYPOINT":
             go_wp: GoWaypoint = wp.action
             return f"Repeat: {go_wp.repeat_count}"
-        
+
         if wp.action_code == "SET_AIRSPEED":
             set_va: SetAirspeed = wp.action
             return f"Done: {set_va.is_done()}"
-
 
     def _format_status(self, status: str, upper: bool = True) -> str:
         if status.lower() in ["run", "follow"]:
@@ -316,7 +321,7 @@ class SimConsoleOld:
 
         self.console.print(table)
 
-    def _print_control_deltas_simple(self, deltas: ControlDeltas) -> None:
+    def _print_control_deltas_simple(self, deltas: ControlInputs) -> None:
         self.console.print(
             "[bold magenta underline]Control Deltas[/bold magenta underline]"
         )
@@ -326,7 +331,7 @@ class SimConsoleOld:
         self.console.print(f"Throttle: {deltas.delta_t * 100.0:.2f} %")
         self.console.rule()
 
-    def _print_control_deltas_table(self, deltas: ControlDeltas) -> None:
+    def _print_control_deltas_table(self, deltas: ControlInputs) -> None:
         table = Table()
 
         # Define columns

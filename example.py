@@ -7,9 +7,10 @@ https://opensource.org/licenses/MIT
 
 import time
 
+from pyuavsim.actuators import ActuatorSystem
 from pyuavsim.aircraft import (
     AircraftDynamics,
-    ControlDeltas,
+    ControlInputs,
     load_airframe_parameters_from_yaml,
 )
 from pyuavsim.autopilot import Autopilot, AutopilotConfig
@@ -21,25 +22,32 @@ from pyuavsim.gui import AttitudePositionPanel
 from pyuavsim.sensors.sensor_system import StandardSensorSystem
 from pyuavsim.utils.simulation_data import SimulationData
 
-params_file = r"config/aerosonde_parameters.yaml"
-aerosonde_params = load_airframe_parameters_from_yaml(params_file)
-
-dt = 0.01
-uav = AircraftDynamics(dt, aerosonde_params, use_quat=True)
-x_trim, delta_trim = uav.trim(Va=25.0)
-
-sensors = StandardSensorSystem()
-estimator = ModelInversionFilter()
-# The model-inversion attitude estimate is not yet stable for full control feedback.
-use_estimated_feedback = False
-config = AutopilotConfig()
-trim_control = ControlDeltas(delta_trim)
-config.calculate_control_gains(aerosonde_params, uav.state, trim_control)
-autopilot = Autopilot(config, initial_control=trim_control)
+aerosonde_params = load_airframe_parameters_from_yaml(
+    file_path=r"config/aerosonde_parameters.yaml"
+)
 
 waypoints_file = r"config/go_waypoint.wp"
 waypoints_list = load_waypoints_from_txt(waypoints_file)
+
+dt = 0.01
+
+# Aircraft and trim
+uav = AircraftDynamics(dt=dt, params=aerosonde_params, use_quat=True)
+x_trim, delta_trim = uav.trim(Va=25.0)
+
+# Autopilot configuration
+config = AutopilotConfig()
+config.calculate_control_gains(
+    params=aerosonde_params, state_trim=uav.state, deltas_trim=ControlInputs(delta_trim)
+)
+
+# Subsytems
+sensors = StandardSensorSystem()
+estimator = ModelInversionFilter()
 mission = MissionControl(config, waypoints_list, airspeed=25.0)
+controller = Autopilot(config, initial_control=ControlInputs(delta_trim))
+actuators = ActuatorSystem()
+
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=False, pos_3d=True)
@@ -54,10 +62,10 @@ while True:
     measurements = sensors.update(uav.state, dt)
     estimated_state = estimator.update(measurements, dt)
     flight_cmd = mission.update(estimated_state, dt)
-    control_state = estimated_state if use_estimated_feedback else uav.state
-    control = autopilot.update(control_state, flight_cmd, dt)
+    control = controller.update(estimated_state, flight_cmd, dt)
 
-    uav.update(control)
+    effective_control = actuators.update(control, dt)
+    uav.update(effective_control)
     gui.add_data(state=uav.state)
 
     t_real = time.time() - t0
@@ -68,8 +76,8 @@ while True:
                 t_sim=t_sim,
                 k_sim=k_sim,
                 uav_state=uav.state,
-                control_deltas=autopilot.control_deltas,
-                autopilot_status=autopilot.status,
+                control_deltas=controller.control_deltas,
+                autopilot_status=controller.status,
                 mission_control=mission,
             )
         )

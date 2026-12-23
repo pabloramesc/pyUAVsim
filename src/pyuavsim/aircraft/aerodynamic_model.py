@@ -1,19 +1,18 @@
 """
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2024 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
 
 import numpy as np
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.airframe_parameters import AirframeParameters
-from pyuavsim.aircraft.control_deltas import ControlDeltas
+from pyuavsim.aircraft.control_inputs import ControlInputs
 
 
 class AerodynamicModel:
-
     def __init__(self, params: AirframeParameters) -> None:
         """
         Initialize the ForcesMoments class.
@@ -27,7 +26,7 @@ class AerodynamicModel:
         self.rho = params.rho
 
     def calculate_forces_moments(
-        self, state: AircraftState, deltas: ControlDeltas
+        self, state: AircraftState, deltas: ControlInputs
     ) -> np.ndarray:
         """
         Calcuate aerodynamic forces and moments acting on the aircraft.
@@ -109,7 +108,7 @@ class AerodynamicModel:
             raise ValueError("Model parameter must be 'accurate' or 'linear'!")
         return CL_vs_alpha
 
-    def lift_force(self, state: AircraftState, deltas: ControlDeltas) -> float:
+    def lift_force(self, state: AircraftState, deltas: ControlInputs) -> float:
         """
         Calculate the lift force acting on the aircraft.
 
@@ -172,7 +171,7 @@ class AerodynamicModel:
             raise ValueError("Model parameter must be 'quadratic' or 'linear'!")
         return CD_vs_alpha
 
-    def drag_force(self, state: AircraftState, deltas: ControlDeltas) -> float:
+    def drag_force(self, state: AircraftState, deltas: ControlInputs) -> float:
         """
         Calculate the drag force acting on the aircraft.
 
@@ -200,7 +199,7 @@ class AerodynamicModel:
         )  # F_drag = 1/2 rho Va^2 S CD(alpha, q, delta_e)
         return F_drag
 
-    def pitch_moment(self, state: AircraftState, deltas: ControlDeltas) -> float:
+    def pitch_moment(self, state: AircraftState, deltas: ControlInputs) -> float:
         """
         Calculate the pitching moment acting on the aircraft.
 
@@ -229,7 +228,7 @@ class AerodynamicModel:
         )  # m = 1/2 rho Va^2 S c Cm(alpha, q, delta_e)
         return m
 
-    def lateral_force(self, state: AircraftState, deltas: ControlDeltas) -> float:
+    def lateral_force(self, state: AircraftState, deltas: ControlInputs) -> float:
         """
         Calculate the lateral force acting on the aircraft.
 
@@ -259,7 +258,7 @@ class AerodynamicModel:
         )  # fy = 1/2 rho Va**2 S CY(beta, p, r, delta_a, delta_r)
         return fy
 
-    def roll_moment(self, state: AircraftState, deltas: ControlDeltas) -> float:
+    def roll_moment(self, state: AircraftState, deltas: ControlInputs) -> float:
         """
         Calculate the roll moment acting on the aircraft.
 
@@ -290,7 +289,7 @@ class AerodynamicModel:
         )  # fy = 1/2 * rho * Va**2 * S * b * Cl(beta, p, r, delta_a, delta_r)
         return fy
 
-    def yaw_moment(self, state: AircraftState, deltas: ControlDeltas) -> float:
+    def yaw_moment(self, state: AircraftState, deltas: ControlInputs) -> float:
         """Calculate the yaw moment acting on the aircraft.
 
         Parameters

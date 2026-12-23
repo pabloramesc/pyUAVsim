@@ -1,8 +1,8 @@
 """
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2024 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
 
 import time
@@ -12,7 +12,7 @@ import numpy as np
 from pyuavsim.aircraft import (
     AircraftDynamics,
     AircraftState,
-    ControlDeltas,
+    ControlInputs,
     load_airframe_parameters_from_yaml,
 )
 from pyuavsim.autopilot import Autopilot, AutopilotConfig, FlightCommand
@@ -28,11 +28,11 @@ uav.trim(25.0, np.deg2rad(10.0), 500, update=True, verbose=False)
 
 x_trim, delta_trim = uav.trim(Va=uav.state.airspeed, update=False, verbose=False)
 config = AutopilotConfig()
-trim_control = ControlDeltas(delta_trim)
+trim_control = ControlInputs(delta_trim)
 config.calculate_control_gains(
     aerosonde_params, AircraftState(x_trim, use_quat=True), trim_control
 )
-ap = Autopilot(config, initial_control=trim_control)
+ap = Autopilot(config, deltas0=trim_control)
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=True, pos_3d=True)

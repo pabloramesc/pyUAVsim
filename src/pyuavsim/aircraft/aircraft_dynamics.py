@@ -11,7 +11,7 @@ from scipy.optimize import minimize
 from pyuavsim.aircraft.aerodynamic_model import AerodynamicModel
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.airframe_parameters import AirframeParameters
-from pyuavsim.aircraft.control_deltas import ControlDeltas
+from pyuavsim.aircraft.control_inputs import ControlInputs
 from pyuavsim.aircraft.propulsion_model import PropulsionModel
 from pyuavsim.environment.constants import EARTH_GRAVITY_VECTOR
 from pyuavsim.math.kinematics import euler_kinematics, quaternion_kinematics
@@ -61,7 +61,7 @@ class AircraftDynamics:
         self.u = np.zeros(6)
 
         self.params = params
-        self.control_deltas = ControlDeltas(delta0)
+        self.control_deltas = ControlInputs(delta0)
         self.state = AircraftState(x0, wind0, use_quat)
         self.aerodynamics = AerodynamicModel(params)
         self.propulsion = PropulsionModel(params)
@@ -72,7 +72,7 @@ class AircraftDynamics:
     def set_control_deltas(self, delta: np.ndarray) -> None:
         self.control_deltas.update(delta)
 
-    def update(self, deltas: ControlDeltas | None = None) -> AircraftState:
+    def update(self, deltas: ControlInputs | None = None) -> AircraftState:
         """
         Update aircraft's state simulating the flight dynamics.
         Firstly, forces and moments are calculated using gravity, aerodynamics and propulsion models.
@@ -101,7 +101,7 @@ class AircraftDynamics:
         self.state.update(x, x_dot)
         return self.state
 
-    def forces_moments(self, state: AircraftState, deltas: ControlDeltas) -> np.ndarray:
+    def forces_moments(self, state: AircraftState, deltas: ControlInputs) -> np.ndarray:
         """
         Calcuate external forces and moments acting on the aircraft due to gravity, aerodynamics and propulsion.
 
@@ -380,7 +380,7 @@ class AircraftDynamics:
         # cuadratic error between desired x_dot_trim and dynamics function
         def objective(y: np.ndarray) -> float:
             state = AircraftState(y[0:12], use_quat=False)
-            deltas = ControlDeltas(y[12:16])
+            deltas = ControlInputs(y[12:16])
             u = self.forces_moments(state, deltas)
             x_dot = self.state_derivatives(state.x, u)
             err = sum((x_dot_trim - x_dot) ** 2)
@@ -429,7 +429,7 @@ class AircraftDynamics:
             options={"maxiter": 1000, "disp": verbose},
         )
         state_trim = AircraftState(result.x[0:12], use_quat=False)
-        deltas_trim = ControlDeltas(result.x[12:16])
+        deltas_trim = ControlInputs(result.x[12:16])
 
         if verbose:
             if result.success:

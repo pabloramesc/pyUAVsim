@@ -1,8 +1,8 @@
 """
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2024 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
 
 import time
@@ -12,7 +12,7 @@ from scipy import signal
 
 from pyuavsim.aircraft import (
     AircraftDynamics,
-    ControlDeltas,
+    ControlInputs,
     load_airframe_parameters_from_yaml,
 )
 from pyuavsim.autopilot import (
@@ -24,7 +24,6 @@ from pyuavsim.autopilot import (
 )
 from pyuavsim.cli import SimConsole
 from pyuavsim.gui import AttitudePositionPanel, FlightControlPanel
-from pyuavsim.utils import wait_animation
 
 params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)
@@ -51,9 +50,9 @@ uav = AircraftDynamics(dt, aerosonde_params, use_quat=True, x0=x0)
 x_trim, delta_trim = uav.trim(Va=25.0)
 
 config = AutopilotConfig()
-trim_control = ControlDeltas(delta_trim)
+trim_control = ControlInputs(delta_trim)
 config.calculate_control_gains(aerosonde_params, uav.state, trim_control)
-autopilot = Autopilot(config, initial_control=trim_control)
+autopilot = Autopilot(config, deltas0=trim_control)
 line_follower = LinePathFollower(autopilot.config)
 line_follower.set_path(np.array([0, 500, -1e3]), np.array([1, 0, -0.2]))
 orbit_follower = OrbitPathFollower(autopilot.config)

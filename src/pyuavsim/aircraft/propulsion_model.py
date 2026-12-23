@@ -1,19 +1,18 @@
 """
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2024 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
 
 import numpy as np
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.airframe_parameters import AirframeParameters
-from pyuavsim.aircraft.control_deltas import ControlDeltas
+from pyuavsim.aircraft.control_inputs import ControlInputs
 
 
 class PropulsionModel:
-
     def __init__(self, params: AirframeParameters) -> None:
         """
         Initialize the ForcesMoments class.
@@ -27,7 +26,7 @@ class PropulsionModel:
         self.rho = params.rho
 
     def calculate_forces_moments(
-        self, state: AircraftState, deltas: ControlDeltas
+        self, state: AircraftState, deltas: ControlInputs
     ) -> np.ndarray:
         """
         Calcuate propulsion forces and moments acting on the aircraft.

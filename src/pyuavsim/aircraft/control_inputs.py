@@ -1,18 +1,17 @@
 """
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
+Copyright (c) 2024 Pablo Ramirez Escudero
+
+This software is released under the MIT License.
+https://opensource.org/licenses/MIT
 """
 
 import numpy as np
 
-from pyuavsim.math.angles import wrap_angle_pi
 
-
-class ControlDeltas:
-
-    def __init__(self, delta0: np.ndarray | None = None, max_angle: float = np.pi / 2) -> None:
+class ControlInputs:
+    def __init__(
+        self, delta0: np.ndarray | None = None, max_angle: float = np.pi / 2
+    ) -> None:
         """
         Initialize de ControlDeltas class.
 
