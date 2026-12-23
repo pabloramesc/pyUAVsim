@@ -65,9 +65,8 @@ class GPS(Sensor):
         position_noisy = position_ideal + self.position_error
 
         # Calculate velocity uncertainty
-        vn, ve, vd = state.ned_velocity
-        Vg = np.sqrt(vn**2 + ve**2)
-        heading = np.arctan2(ve, vn)
+        Vg = state.groundspeed
+        heading = state.course_angle
 
         sigma_vn, sigma_ve, sigma_vd = self.params.velocity_std
         # sigma_Vg = np.sqrt(

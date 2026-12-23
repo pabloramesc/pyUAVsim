@@ -209,8 +209,8 @@ class AircraftState:
 
     @property
     def groundspeed(self) -> float:
-        """Groundspeed value in m/s."""
-        return np.linalg.norm(self.body_velocity).item()
+        """Horizontal ground speed in m/s."""
+        return np.linalg.norm(self.ned_velocity[:2]).item()
 
     @property
     def ned_velocity(self) -> np.ndarray:
@@ -229,8 +229,8 @@ class AircraftState:
 
     @property
     def path_angle(self) -> float:
-        """Path angle (vertical groundspeed angle relative to horizontal plane) value in rads."""
-        return -np.arcsin(self.ned_velocity[2] / self.groundspeed)
+        """Flight path angle relative to the horizontal plane, in radians."""
+        return np.arctan2(self.vspeed, self.groundspeed).item()
 
     @property
     def crab_angle(self) -> float:

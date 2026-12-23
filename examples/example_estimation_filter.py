@@ -130,7 +130,7 @@ plt.tight_layout()
 # Plot true vs estimated ground speed and course
 from pyuavsim.math.rotation import multi_rotation
 ned_velocities = multi_rotation(angles=np.deg2rad(true_euler), values=uav_states[:, 3:6], reverse=True)
-true_Vg = np.linalg.norm(ned_velocities, axis=1)
+true_Vg = np.linalg.norm(ned_velocities[:, :2], axis=1)
 true_course = np.arctan2(ned_velocities[:, 1], ned_velocities[:, 0])
 estimated_Vg = estimated_states[:, 11]
 estimated_course = estimated_states[:, 12]

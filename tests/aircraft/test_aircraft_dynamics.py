@@ -12,6 +12,9 @@ from pyuavsim.aircraft import (
     ControlInputs,
     load_airframe_parameters_from_yaml,
 )
+from pyuavsim.estimation import IdealFilter
+from pyuavsim.math.rotation import rot_matrix_zyx
+from pyuavsim.sensors.gps import GPS, GPSParams
 
 
 @pytest.mark.parametrize("use_quat", [False, True])
@@ -69,3 +72,26 @@ def test_state_snapshot_arrays_are_independent():
     assert new_state.pn == 100.0
     assert new_state.x_dot[0] == 5.0
     assert new_state.wind[0] == 10.0
+
+
+@pytest.mark.parametrize("vd", [-12.0, 0.0, 12.0])
+def test_horizontal_groundspeed_matches_estimates_and_gps(vd):
+    x = np.zeros(12)
+    x[6:9] = [0.2, 0.3, 0.4]
+    x[3:6] = rot_matrix_zyx(x[6:9]) @ np.array([3.0, 4.0, vd])
+    state = AircraftState(x)
+
+    assert state.groundspeed == pytest.approx(5.0)
+    assert state.path_angle == pytest.approx(np.arctan2(-vd, 5.0))
+    assert IdealFilter().update(state).groundspeed == state.groundspeed
+    ideal, _ = GPS(GPSParams()).measure(state, t=0.0)
+    assert ideal[3] == state.groundspeed
+
+
+@pytest.mark.parametrize("vd", [-10.0, 0.0, 10.0])
+def test_flight_path_angle_at_zero_groundspeed(vd):
+    x = np.zeros(12)
+    x[5] = vd
+    state = AircraftState(x)
+    assert state.groundspeed == 0.0
+    assert state.path_angle == pytest.approx(np.arctan2(-vd, 0.0))

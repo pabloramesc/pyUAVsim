@@ -1,7 +1,5 @@
 """Map true aircraft state directly to an ideal state estimate."""
 
-import numpy as np
-
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from .estimation_filter import EstimatedState
 
@@ -11,7 +9,6 @@ class IdealFilter:
 
     def update(self, state: AircraftState) -> EstimatedState:
         """Return the estimated flight variables directly from the true state."""
-        vn, ve, _ = state.ned_velocity
         return EstimatedState(
             roll=state.roll,
             pitch=state.pitch,
@@ -24,6 +21,6 @@ class IdealFilter:
             pn=state.pn,
             pe=state.pe,
             pd=state.pd,
-            groundspeed=np.hypot(vn, ve).item(),
+            groundspeed=state.groundspeed,
             course_angle=state.course_angle,
         )
