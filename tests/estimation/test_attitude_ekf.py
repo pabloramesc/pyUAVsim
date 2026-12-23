@@ -7,6 +7,7 @@ import pytest
 
 from pyuavsim.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
 from pyuavsim.autopilot import Autopilot, AutopilotConfig, FlightCommand, OrbitPathFollower
+from pyuavsim.environment import Environment
 from pyuavsim.environment.constants import EARTH_GRAVITY_CONSTANT as g
 from pyuavsim.estimation import ModelInversionFilter
 from pyuavsim.estimation.attitude_ekf import AttitudeEKF
@@ -82,8 +83,10 @@ def test_attitude_ekf_improves_roll_estimation_during_orbit_tracking():
     dt = 0.01
     airspeed, altitude, radius = 25.0, 100.0, 200.0
     center = np.array([0.0, 0.0, -altitude])
+    environment = Environment(atmosphere="isa")
     state, control = aircraft.trim(
         Va=airspeed, pos_ned=center + [radius, 0.0, 0.0], yaw=np.pi / 2, verbose=False,
+        atmosphere=environment.atmosphere.sample(altitude),
     )
     config = AutopilotConfig()
     config.calculate_control_gains(params, state, control)
@@ -107,7 +110,7 @@ def test_attitude_ekf_improves_roll_estimation_during_orbit_tracking():
             course, height = follower.guidance(state.ned_position, state.course_angle)
             command = FlightCommand(course=course, altitude=height, airspeed=airspeed)
             control, _ = autopilot.update(state, command, dt)
-            state = aircraft.update(state, control, dt)
+            state = aircraft.update(state, control, dt, environment.update(state, dt))
 
             readings = sensors.update(state, dt)
             baseline = inversion.update(readings, dt)

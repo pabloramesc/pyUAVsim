@@ -4,21 +4,26 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from pyuavsim.aircraft import AircraftDynamics, AircraftState, load_airframe_parameters_from_yaml
+from pyuavsim.environment import Environment
 
 params = load_airframe_parameters_from_yaml("config/aerosonde_parameters.yaml")
 dt = 0.01
 time = np.arange(0.0, 120.0, dt)
 aircraft = AircraftDynamics(params, use_quat=True)
-trim_state, control = aircraft.trim(Va=25.0, pos_ned=[0.0, 0.0, -1000.0])
+environment = Environment(atmosphere="isa")
+trim_state, control = aircraft.trim(
+    Va=25.0, pos_ned=[0.0, 0.0, -1000.0],
+    atmosphere=environment.atmosphere.sample(1000.0),
+)
 
 # Perturb the body velocity while holding the trim control inputs fixed.
 x = trim_state.x.copy()
 x[3:6] *= 1.1
-state = AircraftState(x, use_quat=True)
+state = AircraftState(x, use_quat=True, conditions=trim_state.conditions)
 response = np.empty((time.size, 3))
 for k in range(time.size):
     response[k] = [state.airspeed, state.altitude, np.rad2deg(state.pitch)]
-    state = aircraft.update(state, control, dt)
+    state = aircraft.update(state, control, dt, environment.update(state, dt))
 
 fig, axes = plt.subplots(3, 1, sharex=True, figsize=(10, 7), layout="constrained")
 fig.suptitle("Open-loop phugoid response")

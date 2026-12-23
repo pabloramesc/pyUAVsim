@@ -9,6 +9,7 @@ from pyuavsim.autopilot import Autopilot, AutopilotConfig
 from pyuavsim.autopilot.mission_control import MissionControl
 from pyuavsim.autopilot.waypoints import load_waypoints_from_txt
 from pyuavsim.cli import SimConsole
+from pyuavsim.environment import Environment
 from pyuavsim.estimation import ModelInversionFilter
 from pyuavsim.gui import AttitudePositionPanel
 from pyuavsim.sensors.sensor_system import StandardSensorSystem
@@ -23,8 +24,11 @@ params = load_airframe_parameters_from_yaml("config/aerosonde_parameters.yaml")
 waypoints = load_waypoints_from_txt("config/go_waypoint.wp")
 
 # Aircraft and trim
+environment = Environment(atmosphere="isa")
 aircraft = AircraftDynamics(params, use_quat=True)
-true_state, trim_control = aircraft.trim(Va=airspeed)
+true_state, trim_control = aircraft.trim(
+    Va=airspeed, atmosphere=environment.atmosphere.sample(0.0)
+)
 
 # Autopilot configuration
 config = AutopilotConfig()
@@ -53,7 +57,8 @@ while True:
 
     # Apply controls and advance the aircraft
     effective_control = actuators.update(control, clock.dt)
-    true_state = aircraft.update(true_state, effective_control, clock.dt)
+    conditions = environment.update(true_state, clock.dt)
+    true_state = aircraft.update(true_state, effective_control, clock.dt, conditions)
 
     clock.tick()
 

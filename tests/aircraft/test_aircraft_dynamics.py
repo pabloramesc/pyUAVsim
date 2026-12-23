@@ -13,6 +13,7 @@ from pyuavsim.aircraft import (
     ActuatorCommands,
     load_airframe_parameters_from_yaml,
 )
+from pyuavsim.environment import EnvironmentConditions, ISAAtmosphere
 from pyuavsim.estimation import IdealFilter
 from pyuavsim.math.rotation import rot_matrix_zyx
 from pyuavsim.sensors.gps import GPS, GPSParams
@@ -36,7 +37,10 @@ def test_independent_states(use_quat):
     other_x = initial_x.copy()
     other_x[2] = -1500.0
     other_state = AircraftState(
-        other_x, wind=np.array([2.0, 1.0, 0.0]), use_quat=use_quat
+        other_x, use_quat=use_quat,
+        conditions=EnvironmentConditions(
+            ISAAtmosphere().sample(1500.0), np.array([2.0, 1.0, 0.0])
+        ),
     )
     other_control = ActuatorCommands(np.array([0.0, 0.0, 0.0, 0.5]))
 
@@ -53,6 +57,25 @@ def test_independent_states(use_quat):
     np.testing.assert_array_equal(other.wind, other_state.wind)
     assert other.rho < first.rho
     assert not np.shares_memory(first.x, state.x)
+
+
+@pytest.mark.parametrize("use_quat", [False, True])
+def test_update_uses_supplied_environment_conditions(use_quat):
+    params_file = Path(__file__).resolve().parents[2] / "config/aerosonde_parameters.yaml"
+    aircraft = AircraftDynamics(load_airframe_parameters_from_yaml(params_file), use_quat)
+    state, control = aircraft.trim(25.0, verbose=False)
+    conditions = EnvironmentConditions(
+        ISAAtmosphere().sample(1500.0), np.array([3.0, 2.0, 1.0])
+    )
+    local_state = AircraftState(state.x, state.x_dot, use_quat=use_quat, conditions=conditions)
+    expected = aircraft.update(local_state, control, 0.01)
+    actual = aircraft.update(state, control, 0.01, conditions)
+
+    np.testing.assert_allclose(actual.x, expected.x)
+    np.testing.assert_allclose(actual.x_dot, expected.x_dot)
+    assert actual.conditions is conditions
+    assert actual.rho < state.rho
+    np.testing.assert_array_equal(state.wind, np.zeros(3))
 
 
 @pytest.mark.parametrize("use_quat", [False, True])

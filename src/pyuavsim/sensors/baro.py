@@ -3,7 +3,6 @@ from dataclasses import dataclass
 import numpy as np
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
-from pyuavsim.environment.isa import isa_pressure
 from pyuavsim.sensors.sensor import Sensor, SensorParams
 from pyuavsim.sensors.signal import saturate
 
@@ -41,8 +40,7 @@ class Baro(Sensor):
     def measure(
         self, state: AircraftState, t: float
     ) -> tuple[np.ndarray, np.ndarray]:
-        h = state.altitude
-        p = isa_pressure(h)
+        p = state.conditions.atmosphere.pressure
         ideal_value = np.array([p]) * 1e-3  # Convert to kPa
 
         reading = ideal_value + np.random.normal(

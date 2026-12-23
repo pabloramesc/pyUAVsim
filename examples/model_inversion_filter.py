@@ -6,6 +6,7 @@ from tqdm import tqdm
 
 from pyuavsim.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
 from pyuavsim.autopilot import Autopilot, AutopilotConfig, FlightCommand, OrbitPathFollower
+from pyuavsim.environment import Environment
 from pyuavsim.estimation import ModelInversionFilter
 from pyuavsim.sensors.sensor_system import StandardSensorSystem
 
@@ -17,10 +18,12 @@ airspeed = 25.0
 altitude = 100.0
 radius = 200.0
 center = np.array([0.0, 0.0, -altitude])
+environment = Environment(atmosphere="isa")
 aircraft = AircraftDynamics(params, use_quat=True)
 # Start on the orbit, heading clockwise along its tangent.
 state, trim_control = aircraft.trim(
     Va=airspeed, pos_ned=center + [radius, 0.0, 0.0], yaw=np.pi / 2,
+    atmosphere=environment.atmosphere.sample(altitude),
 )
 config = AutopilotConfig()
 config.calculate_control_gains(params, state, trim_control)
@@ -57,7 +60,7 @@ for k in tqdm(range(time.size), desc="Tracking orbit", unit="step"):
     course, altitude_command = follower.guidance(state.ned_position, state.course_angle)
     command = FlightCommand(course=course, altitude=altitude_command, airspeed=airspeed)
     control, _ = autopilot.update(state, command, dt)
-    state = aircraft.update(state, control, dt)
+    state = aircraft.update(state, control, dt, environment.update(state, dt))
 
 print("\nOrbit tracking errors (ground-truth feedback)")
 airspeed_error = truth[:, fields.index("airspeed")] - airspeed

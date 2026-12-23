@@ -6,6 +6,7 @@ from tqdm import tqdm
 
 from pyuavsim.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
 from pyuavsim.autopilot import Autopilot, AutopilotConfig, FlightCommand, OrbitPathFollower
+from pyuavsim.environment import Environment
 from pyuavsim.estimation import AttitudePositionEKF, FullStateEKF, ModelInversionFilter
 from pyuavsim.math.angles import diff_angle_pi
 from pyuavsim.sensors.sensor_system import StandardSensorSystem
@@ -16,9 +17,11 @@ dt = 0.01
 time = np.arange(0.0, 100.0, dt)
 airspeed, altitude, radius = 25.0, 100.0, 200.0
 center = np.array([0.0, 0.0, -altitude])
+environment = Environment(atmosphere="isa")
 aircraft = AircraftDynamics(params, use_quat=True)
 state, trim_control = aircraft.trim(
     Va=airspeed, pos_ned=center + [radius, 0.0, 0.0], yaw=np.pi / 2,
+    atmosphere=environment.atmosphere.sample(altitude),
 )
 config = AutopilotConfig()
 config.calculate_control_gains(params, state, trim_control)
@@ -64,7 +67,7 @@ for k in tqdm(range(time.size), desc="Comparing estimators", unit="step"):
     course, height = follower.guidance(state.ned_position, state.course_angle)
     command = FlightCommand(course=course, altitude=height, airspeed=airspeed)
     control, _ = autopilot.update(state, command, dt)
-    state = aircraft.update(state, control, dt)
+    state = aircraft.update(state, control, dt, environment.update(state, dt))
 
 print(f"\nOrbit radial RMSE: {np.sqrt(np.mean(orbit_error**2)):.3f} m")
 print("Full-state estimation RMSE")

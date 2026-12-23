@@ -5,6 +5,7 @@ import numpy as np
 from tqdm import tqdm
 
 from pyuavsim.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
+from pyuavsim.environment import Environment
 from pyuavsim.sensors.sensor_system import StandardSensorSystem
 
 np.random.seed(0)  # Reproducible simulation noise.
@@ -12,7 +13,11 @@ params = load_airframe_parameters_from_yaml("config/aerosonde_parameters.yaml")
 dt = 0.01
 time = np.arange(0.0, 100.0, dt)
 aircraft = AircraftDynamics(params, use_quat=True)
-state, control = aircraft.trim(Va=25.0, R_orb=100.0, gamma=np.deg2rad(10.0))
+environment = Environment(atmosphere="isa")
+state, control = aircraft.trim(
+    Va=25.0, R_orb=100.0, gamma=np.deg2rad(10.0),
+    atmosphere=environment.atmosphere.sample(0.0),
+)
 sensors = StandardSensorSystem()
 
 # Log each sensor in its native units, including its ideal and noisy values.
@@ -39,7 +44,7 @@ for t in tqdm(time, desc="Sampling sensors", unit="step"):
             measured[name].append(reading.data)
             sample_times[name].append(reading.sample_time)
             delivery_times[name].append(t)
-    state = aircraft.update(state, control, dt)
+    state = aircraft.update(state, control, dt, environment.update(state, dt))
 
 print("\nSensor errors relative to ideal samples")
 print(f"{'Sensor / channel':<38} {'RMSE':>10} {'Bias':>10}")

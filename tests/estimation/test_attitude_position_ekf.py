@@ -8,6 +8,7 @@ import pytest
 
 from pyuavsim.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
 from pyuavsim.autopilot import Autopilot, AutopilotConfig, FlightCommand, OrbitPathFollower
+from pyuavsim.environment import Environment
 from pyuavsim.environment.constants import EARTH_GRAVITY_CONSTANT as g
 from pyuavsim.environment.isa import isa_density, isa_pressure
 from pyuavsim.estimation import AttitudePositionEKF, FullStateEKF, ModelInversionFilter
@@ -125,8 +126,10 @@ def test_ekf_improves_estimation_during_orbit_tracking(estimator_class):
     dt = 0.01
     airspeed, altitude, radius = 25.0, 100.0, 200.0
     center = np.array([0.0, 0.0, -altitude])
+    environment = Environment(atmosphere="isa")
     state, control = aircraft.trim(
         Va=airspeed, pos_ned=center + [radius, 0.0, 0.0], yaw=np.pi / 2, verbose=False,
+        atmosphere=environment.atmosphere.sample(altitude),
     )
     config = AutopilotConfig()
     config.calculate_control_gains(params, state, control)
@@ -152,7 +155,7 @@ def test_ekf_improves_estimation_during_orbit_tracking(estimator_class):
                 errors.append(error)
             course, height = follower.guidance(state.ned_position, state.course_angle)
             control, _ = autopilot.update(state, FlightCommand(course=course, altitude=height, airspeed=airspeed), dt)
-            state = aircraft.update(state, control, dt)
+            state = aircraft.update(state, control, dt, environment.update(state, dt))
     finally:
         np.random.set_state(random_state)
 
