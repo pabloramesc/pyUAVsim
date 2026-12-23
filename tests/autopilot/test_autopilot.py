@@ -187,6 +187,28 @@ def test_reset_clears_all_controller_history():
     )
 
 
+def test_trim_initialization_sets_control_offsets_and_survives_mode_changes():
+    autopilot = Autopilot(configured_gains(), mode="direct")
+    x = np.zeros(12)
+    x[3] = 25.0
+    x[7] = 0.05
+    state = AircraftState(x)
+    trim = ActuatorCommands(aileron=0.01, elevator=-0.1, rudder=0.02, throttle=0.65)
+    autopilot.initialize(state, trim)
+    autopilot.set_mode("navigation")
+    commands = FlightCommand(course=state.course_angle, altitude=state.altitude, airspeed=state.airspeed)
+
+    for _ in range(2):
+        control, status = autopilot.update(state, commands, dt=0.01)
+        np.testing.assert_allclose(control.values, trim.values)
+        assert status.target_pitch == pytest.approx(state.pitch)
+        autopilot.reset()
+
+    commands.airspeed -= 1.0
+    control, _ = autopilot.update(state, commands, dt=0.01)
+    assert 0.0 < control.throttle < trim.throttle
+
+
 def test_control_outputs_use_configured_limits():
     config = configured_gains()
     config.min_aileron, config.max_aileron = -0.2, 1.0

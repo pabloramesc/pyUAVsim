@@ -12,6 +12,7 @@ class PIDController:
         kp: Proportional gain.
         ki: Integral gain.
         kd: Derivative gain.
+        bias: Constant feedforward contribution to the controller output.
         tau: Time constant for derivative filtering.
         saturate: Function to apply output saturation.
         prev_error: Previous error value for derivative calculation.
@@ -33,6 +34,7 @@ class PIDController:
             kp: Proportional gain, by default 0.0.
             ki: Integral gain, by default 0.0.
             kd: Derivative gain, by default 0.0.
+            bias: Constant feedforward contribution, by default 0.0.
             tau: Time constant for derivative filtering, by default 5 times the time
                 step (dt).
             max_output: Maximum output value for saturation, by default None (no
@@ -43,6 +45,7 @@ class PIDController:
         self.kp = kp
         self.ki = ki
         self.kd = kd
+        self.bias = kwargs.get("bias", 0.0)
         self.tau = kwargs.get("tau")
         self.max_output = kwargs.get("max_output")
         self.min_output = kwargs.get("min_output")
@@ -96,8 +99,8 @@ class PIDController:
         Returns:
             The control output.
         """
-        # Proportional term
-        u = self.kp * error
+        # Feedforward and proportional term
+        u = self.bias + self.kp * error
 
         # Integral term
         if np.abs(self.ki) > EPSILON:

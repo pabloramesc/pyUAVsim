@@ -54,6 +54,10 @@ class Autopilot:
         """Reset the controller history."""
         self.flight_control.reset()
 
+    def initialize(self, trim_state: AircraftState, trim_control: ActuatorCommands) -> None:
+        """Initialize flight control using the aircraft's trim conditions."""
+        self.flight_control.initialize(trim_state, trim_control)
+
     def set_mode(self, mode: str) -> None:
         """Select a control mode and clear controller history on a mode change."""
         if mode not in AUTOPILOT_MODES:

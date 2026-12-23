@@ -3,6 +3,8 @@
 
 import numpy as np
 
+from pyuavsim.aircraft.actuator_commands import ActuatorCommands
+from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.autopilot.autopilot_config import AutopilotConfig
 from pyuavsim.autopilot.pid_controller import PIDController
 from pyuavsim.environment.constants import EARTH_GRAVITY_CONSTANT as g
@@ -18,6 +20,7 @@ class FlightControl:
                 parameters.
         """
         self.config = config
+        self.trim_control = ActuatorCommands()
 
         self.pid_course_roll = PIDController(
             kp=self.config.kp_course_roll,
@@ -69,6 +72,15 @@ class FlightControl:
             min_output=self.config.min_pitch,
         )
 
+    def initialize(self, trim_state: AircraftState, trim_control: ActuatorCommands) -> None:
+        """Set feedforward offsets for steady straight-flight trim."""
+        self.trim_control = ActuatorCommands(trim_control.values)
+        self.pid_course_roll.bias = trim_state.roll
+        self.pid_altitude_pitch.bias = trim_state.pitch
+        self.pid_airspeed_throttle.bias = trim_control.throttle
+        self.pid_sideslip_rudder.bias = trim_control.rudder
+        self.reset()
+
     def reset(self) -> None:
         """Clear all controller integrators and yaw damper state."""
         for controller in (
@@ -94,7 +106,8 @@ class FlightControl:
             The computed aileron deflection (rad), clipped to the allowed range.
         """
         delta_a = (
-            self.config.kp_roll_aileron * (roll_ref - roll)
+            self.trim_control.aileron
+            + self.config.kp_roll_aileron * (roll_ref - roll)
             - self.config.kd_roll_aileron * p
         )
         return np.clip(delta_a, self.config.min_aileron, self.config.max_aileron)
@@ -113,7 +126,8 @@ class FlightControl:
             The computed elevator deflection (rad), clipped to the allowed range.
         """
         delta_e = (
-            self.config.kp_pitch_elevator * (pitch_ref - pitch)
+            self.trim_control.elevator
+            + self.config.kp_pitch_elevator * (pitch_ref - pitch)
             - self.config.kd_pitch_elevator * q
         )
         return np.clip(delta_e, self.config.min_elevator, self.config.max_elevator)
@@ -183,7 +197,7 @@ class FlightControl:
         yaw_rate_ref = g * roll / Vg if Vg > 0.0 else 0.0
         yaw_rate_error = yaw_rate_ref - yaw_rate
         delta_r = self.pid_turn_coord.update(yaw_rate_error, dt)
-        return -delta_r  # rudder positive deflection for left turn
+        return self.trim_control.rudder - delta_r  # rudder positive deflection for left turn
 
     def altitude_hold_with_pitch(self, h_ref: float, h: float, dt: float) -> float:
         """Compute the pitch angle needed to maintain the desired altitude.
