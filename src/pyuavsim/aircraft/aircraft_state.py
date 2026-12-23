@@ -27,7 +27,7 @@ class AircraftState:
             for Euler angles, or [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]
             for quaternions. Defaults to a stationary aircraft with level attitude.
         x_dot: State time derivative, matching the shape of x. Defaults to zero.
-        conditions: Sampled atmospheric properties and wind velocity in NED.
+        env: Sampled atmospheric properties and wind velocity in NED.
         use_quat: Use quaternion attitude representation.
         rho: Sampled air density.
         R_vb: Rotation matrix from vehicle frame to body frame.
@@ -37,17 +37,16 @@ class AircraftState:
 
     x: np.ndarray
     x_dot: np.ndarray
-    conditions: EnvironmentConditions
+    env: EnvironmentConditions
     use_quat: bool
 
     def __init__(
         self,
         x: np.ndarray | None = None,
         x_dot: np.ndarray | None = None,
-        wind: np.ndarray | None = None,
         use_quat: bool = False,
         *,
-        conditions: EnvironmentConditions | None = None,
+        env: EnvironmentConditions | None = None,
     ) -> None:
         """Construct a state, filling in omitted inputs."""
         object.__setattr__(self, "use_quat", use_quat)
@@ -59,17 +58,12 @@ class AircraftState:
         x_dot = np.zeros(size) if x_dot is None else x_dot
         self._check_state_array(x)
         self._check_state_array(x_dot)
-        if wind is not None:
-            self._check_wind_array(wind)
-            if conditions is not None:
-                raise ValueError("Specify wind through conditions or wind, not both.")
-            conditions = EnvironmentConditions(wind=wind)
-        if conditions is None:
-            conditions = EnvironmentConditions()
+        if env is None:
+            env = EnvironmentConditions()
 
         object.__setattr__(self, "x", np.array(x, copy=True))
         object.__setattr__(self, "x_dot", np.array(x_dot, copy=True))
-        object.__setattr__(self, "conditions", conditions)
+        object.__setattr__(self, "env", env)
 
     def _check_state_array(self, x: np.ndarray) -> None:
         if not isinstance(x, np.ndarray):
@@ -78,21 +72,15 @@ class AircraftState:
         if x.shape != expected_shape:
             raise ValueError(f"shape must be {expected_shape}")
 
-    def _check_wind_array(self, w: np.ndarray) -> None:
-        if not isinstance(w, np.ndarray):
-            raise ValueError("type must be a numpy array!")
-        if w.shape != (3,):
-            raise ValueError("shape must be (3,)")
-
     @property
     def rho(self) -> float:
         """Sampled air density in kg/m³."""
-        return self.conditions.atmosphere.density
+        return self.env.atmosphere.density
 
     @property
     def wind(self) -> np.ndarray:
         """Sampled wind velocity in NED coordinates, in m/s."""
-        return self.conditions.wind
+        return self.env.wind
 
     @cached_property
     def R_vb(self) -> np.ndarray:

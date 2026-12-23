@@ -39,7 +39,7 @@ class AircraftDynamics:
         state: AircraftState,
         control: ActuatorCommands,
         dt: float,
-        conditions: EnvironmentConditions | None = None,
+        env: EnvironmentConditions | None = None,
     ) -> AircraftState:
         """Propagate the aircraft state through one simulation step.
 
@@ -47,7 +47,7 @@ class AircraftDynamics:
             state: Current aircraft state.
             control: Control inputs applied during the step.
             dt: Integration timestep in seconds.
-            conditions: Local environmental conditions held during this step.
+            env: Local environmental conditions held during this step.
                 Defaults to the conditions in the current state.
 
         Returns:
@@ -55,16 +55,16 @@ class AircraftDynamics:
         """
         if state.use_quat != self.use_quat:
             raise ValueError("Aircraft state orientation must match the dynamics model.")
-        if conditions is not None:
+        if env is not None:
             state = AircraftState(
                 x=state.x, x_dot=state.x_dot, use_quat=state.use_quat,
-                conditions=conditions,
+                env=env,
             )
         u = self.forces_moments(state, control)
         x = self.kinematics_dynamics(state.x, u, dt)
         x_dot = self.state_derivatives(x, u)
         return AircraftState(
-            x=x, x_dot=x_dot, use_quat=self.use_quat, conditions=state.conditions
+            x=x, x_dot=x_dot, use_quat=self.use_quat, env=state.env
         )
 
     def forces_moments(self, state: AircraftState, deltas: ActuatorCommands) -> np.ndarray:
@@ -308,7 +308,7 @@ class AircraftDynamics:
             print(f"Trim conditions: Va={Va} m/s, gamma={gamma} rad, R_orb={R_orb} m")
 
         yaw_rate = Va * np.cos(gamma) / R_orb
-        conditions = EnvironmentConditions(
+        env = EnvironmentConditions(
             atmosphere=AtmosphericConditions() if atmosphere is None else atmosphere
         )
 
@@ -325,7 +325,7 @@ class AircraftDynamics:
                 np.sin(roll) * np.cos(pitch),
                 np.cos(roll) * np.cos(pitch),
             ])
-            return AircraftState(x, conditions=conditions), ActuatorCommands(y[3:])
+            return AircraftState(x, env=env), ActuatorCommands(y[3:])
 
         def objective(y: np.ndarray) -> float:
             state, control = unpack(y)
@@ -381,7 +381,7 @@ class AircraftDynamics:
             x_dot_trim[:3] = rot_matrix_quat(quat).T @ x_trim[3:6]
 
         state_trim = AircraftState(
-            x_trim, x_dot=x_dot_trim, use_quat=self.use_quat, conditions=conditions
+            x_trim, x_dot=x_dot_trim, use_quat=self.use_quat, env=env
         )
 
         if verbose:

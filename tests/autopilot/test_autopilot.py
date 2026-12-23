@@ -214,6 +214,6 @@ def test_true_state_feedback_and_zero_groundspeed():
     assert status.beta == pytest.approx(state.beta)
     x = state.x.copy()
     x[0] = 100.0
-    new_state = AircraftState(x=x, x_dot=state.x_dot, wind=state.wind, use_quat=state.use_quat)
+    new_state = AircraftState(x=x, x_dot=state.x_dot, use_quat=state.use_quat, env=state.env)
     assert new_state.pn == 100.0
     assert status.pos_ned[0] == 0.0

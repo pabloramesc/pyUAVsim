@@ -42,7 +42,7 @@ def test_configured_constant_models_and_sensors_use_same_conditions():
     environment = Environment(atmosphere=atmosphere, wind_model=wind_model)
     state = flight_state()
     conditions = environment.update(state, 0.01)
-    local_state = AircraftState(state.x, conditions=conditions)
+    local_state = AircraftState(state.x, env=conditions)
     wind_model.wind[0] = 10.0
     assert environment.atmosphere is atmosphere
     assert environment.wind_model is wind_model

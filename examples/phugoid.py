@@ -19,7 +19,7 @@ trim_state, control = aircraft.trim(
 # Perturb the body velocity while holding the trim control inputs fixed.
 x = trim_state.x.copy()
 x[3:6] *= 1.1
-state = AircraftState(x, use_quat=True, conditions=trim_state.conditions)
+state = AircraftState(x, use_quat=True, env=trim_state.env)
 response = np.empty((time.size, 3))
 for k in range(time.size):
     response[k] = [state.airspeed, state.altitude, np.rad2deg(state.pitch)]

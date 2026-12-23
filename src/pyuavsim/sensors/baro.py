@@ -40,7 +40,7 @@ class Baro(Sensor):
     def measure(
         self, state: AircraftState, t: float
     ) -> tuple[np.ndarray, np.ndarray]:
-        p = state.conditions.atmosphere.pressure
+        p = state.env.atmosphere.pressure
         ideal_value = np.array([p]) * 1e-3  # Convert to kPa
 
         reading = ideal_value + np.random.normal(

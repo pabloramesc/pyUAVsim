@@ -38,7 +38,7 @@ def test_independent_states(use_quat):
     other_x[2] = -1500.0
     other_state = AircraftState(
         other_x, use_quat=use_quat,
-        conditions=EnvironmentConditions(
+        env=EnvironmentConditions(
             ISAAtmosphere().sample(1500.0), np.array([2.0, 1.0, 0.0])
         ),
     )
@@ -67,13 +67,13 @@ def test_update_uses_supplied_environment_conditions(use_quat):
     conditions = EnvironmentConditions(
         ISAAtmosphere().sample(1500.0), np.array([3.0, 2.0, 1.0])
     )
-    local_state = AircraftState(state.x, state.x_dot, use_quat=use_quat, conditions=conditions)
+    local_state = AircraftState(state.x, state.x_dot, use_quat=use_quat, env=conditions)
     expected = aircraft.update(local_state, control, 0.01)
-    actual = aircraft.update(state, control, 0.01, conditions)
+    actual = aircraft.update(state, control, 0.01, env=conditions)
 
     np.testing.assert_allclose(actual.x, expected.x)
     np.testing.assert_allclose(actual.x_dot, expected.x_dot)
-    assert actual.conditions is conditions
+    assert actual.env is conditions
     assert actual.rho < state.rho
     np.testing.assert_array_equal(state.wind, np.zeros(3))
 
@@ -134,7 +134,9 @@ def test_state_snapshot_is_frozen_and_independent():
     x[6] = 1.0
     x_dot = np.zeros(13)
     wind = np.zeros(3)
-    state = AircraftState(x=x, x_dot=x_dot, wind=wind, use_quat=True)
+    state = AircraftState(
+        x=x, x_dot=x_dot, use_quat=True, env=EnvironmentConditions(wind=wind)
+    )
 
     x[0] = 100.0
     x_dot[0] = 5.0
@@ -154,7 +156,9 @@ def test_state_snapshot_is_frozen_and_independent():
         state.x_dot = x_dot
     assert not np.shares_memory(restored.x, state.x)
 
-    new_state = AircraftState(x=x, x_dot=x_dot, wind=wind, use_quat=state.use_quat)
+    new_state = AircraftState(
+        x=x, x_dot=x_dot, use_quat=state.use_quat, env=EnvironmentConditions(wind=wind)
+    )
     assert new_state.pn == 100.0
     assert new_state.x_dot[0] == 5.0
     assert new_state.wind[0] == 10.0
@@ -172,9 +176,9 @@ def test_state_constructor_defaults_and_validation():
     with pytest.raises(ValueError, match="shape"):
         AircraftState(x_dot=np.zeros(13))
     with pytest.raises(ValueError, match="shape"):
-        AircraftState(wind=np.zeros(2))
+        EnvironmentConditions(wind=np.zeros(2))
 
-    constructed = AircraftState(state.x, state.x_dot, state.wind, True)
+    constructed = AircraftState(state.x, state.x_dot, True, env=state.env)
     assert not np.shares_memory(constructed.x, state.x)
 
 
