@@ -1,5 +1,7 @@
 """Simulate aircraft equations of motion and trim conditions."""
 
+import warnings
+
 import numpy as np
 from numpy.typing import ArrayLike
 from scipy.optimize import minimize
@@ -9,10 +11,10 @@ from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.airframe_parameters import AirframeParameters
 from pyuavsim.aircraft.actuator_commands import ActuatorCommands
 from pyuavsim.aircraft.propulsion_model import PropulsionModel
-from pyuavsim.environment.constants import EARTH_GRAVITY_VECTOR
+from pyuavsim.environment.constants import EARTH_GRAVITY_CONSTANT, EARTH_GRAVITY_VECTOR
 from pyuavsim.math.kinematics import euler_kinematics, quaternion_kinematics
 from pyuavsim.math.numeric_integration import rk4
-from pyuavsim.math.rotation import euler2quat, rot_matrix_quat, rot_matrix_zyx
+from pyuavsim.math.rotation import rot_matrix_quat, rot_matrix_zyx
 
 
 class AircraftDynamics:
@@ -276,6 +278,7 @@ class AircraftDynamics:
 
         Returns:
             The trimmed aircraft state, including its ideal derivative, and control inputs.
+            Warns if the optimizer fails or the resulting state is not in equilibrium.
         """
         pos_ned = np.zeros(3) if pos_ned is None else np.asarray(pos_ned, dtype=float)
         if pos_ned.shape != (3,) or not np.isfinite(pos_ned).all():
@@ -287,93 +290,80 @@ class AircraftDynamics:
             print("Calculating trim states and deltas...")
             print(f"Trim conditions: Va={Va} m/s, gamma={gamma} rad, R_orb={R_orb} m")
 
-        # desired derivative state for the trim conditions
-        x_dot_trim = np.zeros(12)
-        x_dot_trim[0] = +Va * np.cos(gamma)  # horizontal speed: d(pn)/dt
-        x_dot_trim[1] = 0.0  # zero side speed: d(pe)/dt
-        x_dot_trim[2] = -Va * np.sin(gamma)  # climb rate: d(pd)/dt
-        x_dot_trim[8] = Va / R_orb * np.cos(gamma)  # turn rate: d(yaw)/dt
+        yaw_rate = Va * np.cos(gamma) / R_orb
 
-        # cuadratic error between desired x_dot_trim and dynamics function
-        def objective(y: np.ndarray) -> float:
-            x = y[0:12].copy()
+        # Optimize alpha, roll, pitch and the four actuator commands. The
+        # velocity and angular rates follow from the requested trim conditions.
+        def unpack(y: np.ndarray) -> tuple[AircraftState, ActuatorCommands]:
+            alpha, roll, pitch = y[:3]
+            x = np.zeros(12)
             x[:3] = pos_ned
-            state = AircraftState(x, use_quat=False)
-            deltas = ActuatorCommands(y[12:16])
-            u = self.forces_moments(state, deltas)
-            x_dot = self._state_derivatives_euler(state.x, u)
-            err = sum((x_dot_trim - x_dot) ** 2)
-            return err
+            x[3:6] = [Va * np.cos(alpha), 0.0, Va * np.sin(alpha)]
+            x[6:9] = [roll, pitch, yaw]
+            x[9:12] = yaw_rate * np.array([
+                -np.sin(pitch),
+                np.sin(roll) * np.cos(pitch),
+                np.cos(roll) * np.cos(pitch),
+            ])
+            return AircraftState(x), ActuatorCommands(y[3:])
 
-        # initial guesses for x_trim and delta_trim
-        g = 9.80665  # gravity acceleration (m/s^2)
-        x0_trim = np.zeros(12)
-        x0_trim[:3] = pos_ned
-        x0_trim[3] = Va  # initial body velocity u (alpha = 0, beta = 0)
-        x0_trim[6] = np.arctan(Va**2 / (g * R_orb))  # initial roll angle
-        x0_trim[7] = gamma  # initial pitch angle
-        delta0_trim = np.zeros(4)
-        delta0_trim[3] = 0.5
+        def objective(y: np.ndarray) -> float:
+            state, control = unpack(y)
+            forces_moments = self.forces_moments(state, control)
+            x_dot = self._state_derivatives_euler(state.x, forces_moments)
+            return np.sum(x_dot[3:6] ** 2) + np.sum(x_dot[9:12] ** 2)
 
-        # equality constrains
-        def cons_eq_x(y: np.ndarray) -> np.ndarray:
-            u, v, w = y[3:6]
-            vel_mag = np.sqrt(u**2 + v**2 + w**2)
-            return np.array(
-                [
-                    vel_mag - Va,  # velocity magnitude equals to airspeed
-                    v - 0.0,  # zero side velocity
-                ]
-            )
+        def path_constraint(y: np.ndarray) -> float:
+            state, _ = unpack(y)
+            return state.path_angle - gamma
 
-        # inequality constrains
-        def cons_ineq_u(y: np.ndarray) -> np.ndarray:
-            delta_t = y[15]
-            return np.array(
-                [
-                    delta_t - 0.0,  # delta_t > 0.0
-                    1.0 - delta_t,  # delta_t < 1.0
-                ]
-            )
+        initial = np.zeros(7)
+        initial[1] = np.arctan(Va**2 / (EARTH_GRAVITY_CONSTANT * R_orb))
+        initial[2] = gamma
+        initial[-1] = 0.5
 
-        # minimize calculate trim variables
         result = minimize(
             objective,
-            x0=np.concatenate([x0_trim, delta0_trim]),
+            x0=initial,
             method="SLSQP",
-            tol=1e-9,
-            constraints=[
-                {"type": "eq", "fun": cons_eq_x},
-                {"type": "ineq", "fun": cons_ineq_u},
-            ],
+            tol=1e-12,
+            constraints={"type": "eq", "fun": path_constraint},
+            bounds=[(None, None)] * 6 + [(0.0, 1.0)],
             options={"maxiter": 1000, "disp": verbose},
         )
-        x_trim = result.x[0:12].copy()
-        x_trim[:3] = pos_ned
-        x_trim[8] = yaw
-        control_trim = ActuatorCommands(result.x[12:16])
+        state_trim, control_trim = unpack(result.x)
+        residual = np.sqrt(result.fun)
+        success = (
+            result.success
+            and residual <= 1e-4
+            and abs(state_trim.path_angle - gamma) <= 1e-6
+        )
+        if not success:
+            warnings.warn(
+                f"Trim calculation did not reach equilibrium: {result.message}. "
+                f"Acceleration residual: {residual:.3e}.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
-        # Apply the ideal turn rate and calculate velocity at the requested yaw.
-        attitude_trim = x_trim[6:9]
-        roll, pitch, _ = attitude_trim
-        velocity_trim = x_trim[3:6]
-        rates_trim = x_dot_trim[8] * np.array(
-            [-np.sin(pitch), np.sin(roll) * np.cos(pitch), np.cos(roll) * np.cos(pitch)]
-        ) # Euler kinematics: yaw_dot --> [p q r]
-        x_dot_trim[:3] = rot_matrix_zyx(attitude_trim).T @ velocity_trim
+        # Return the ideal derivative in the requested attitude representation.
+        x_trim = state_trim.x
+        x_dot_trim = np.zeros_like(x_trim)
+        x_dot_trim[:3] = state_trim.ned_velocity
+        x_dot_trim[8] = yaw_rate
 
         if self.use_quat:
-            quat = euler2quat(attitude_trim)
-            x_trim = np.concatenate([pos_ned, velocity_trim, quat, rates_trim])
-            q_dot_trim = 0.5 * quaternion_kinematics(rates_trim) @ quat
+            quat = state_trim.quaternions
+            rates = state_trim.angular_rates
+            x_trim = np.concatenate([x_trim[:6], quat, rates])
+            q_dot_trim = 0.5 * quaternion_kinematics(rates) @ quat
             x_dot_trim = np.concatenate([x_dot_trim[:6], q_dot_trim, x_dot_trim[9:12]])
-        else:
-            x_trim[9:12] = rates_trim
+            x_dot_trim[:3] = rot_matrix_quat(quat).T @ x_trim[3:6]
 
         state_trim = AircraftState(x_trim, x_dot=x_dot_trim, use_quat=self.use_quat)
 
         if verbose:
-            if result.success:
+            if success:
                 print("Trim calculation success!")
                 print(state_trim)
                 print(control_trim)

@@ -30,7 +30,7 @@ def test_independent_states(use_quat):
     np.testing.assert_allclose(
         state.x_dot,
         aircraft.state_derivatives(state.x, aircraft.forces_moments(state, control)),
-        atol=1e-3,
+        atol=1e-5,
     )
 
     other_x = initial_x.copy()
@@ -56,7 +56,10 @@ def test_independent_states(use_quat):
 
 
 @pytest.mark.parametrize("use_quat", [False, True])
-@pytest.mark.parametrize("gamma,R_orb", [(0.0, np.inf), (0.17, 100.0), (-0.17, -100.0)])
+@pytest.mark.parametrize(
+    "gamma,R_orb",
+    [(0.0, np.inf), (0.17, np.inf), (0.0, 100.0), (0.17, 100.0), (-0.17, -100.0)],
+)
 def test_trim_initial_position_yaw_and_derivative(use_quat, gamma, R_orb):
     params_file = Path(__file__).resolve().parents[2] / "config/aerosonde_parameters.yaml"
     params = load_airframe_parameters_from_yaml(params_file)
@@ -71,16 +74,36 @@ def test_trim_initial_position_yaw_and_derivative(use_quat, gamma, R_orb):
     np.testing.assert_array_equal(state.ned_position, pos_ned)
     assert state.yaw == pytest.approx(yaw)
     assert state.airspeed == pytest.approx(25.0)
-    assert state.path_angle == pytest.approx(gamma, abs=1e-5)
+    assert state.path_angle == pytest.approx(gamma, abs=1e-8)
+    assert state.beta == pytest.approx(0.0)
+    assert state.roll_rate == pytest.approx(0.0, abs=1e-12)
+    assert state.pitch_rate == pytest.approx(0.0, abs=1e-12)
     assert state.yaw_rate == pytest.approx(25.0 * np.cos(gamma) / R_orb)
+    assert 0.0 <= control.throttle <= 1.0
     np.testing.assert_allclose(state.x_dot[:3], state.ned_velocity)
     np.testing.assert_array_equal(state.x_dot[3:6], np.zeros(3))
     np.testing.assert_array_equal(state.x_dot[-3:], np.zeros(3))
     np.testing.assert_allclose(
         state.x_dot,
         aircraft.state_derivatives(state.x, aircraft.forces_moments(state, control)),
-        atol=1e-3,
+        atol=1e-5,
     )
+
+
+def test_trim_warns_when_equilibrium_is_unreachable():
+    params_file = Path(__file__).resolve().parents[2] / "config/aerosonde_parameters.yaml"
+    params = load_airframe_parameters_from_yaml(params_file)
+    aircraft = AircraftDynamics(params)
+
+    # This descending turn requires more drag than the propeller can provide.
+    with pytest.warns(RuntimeWarning, match="did not reach equilibrium"):
+        state, control = aircraft.trim(
+            20.0, np.deg2rad(-10.0), -100.0, verbose=False,
+            pos_ned=[0.0, 0.0, -100.0],
+        )
+
+    derivative = aircraft.state_derivatives(state.x, aircraft.forces_moments(state, control))
+    assert np.linalg.norm(derivative[3:6]) > 0.1
 
 
 def test_state_snapshot_is_frozen_and_independent():
