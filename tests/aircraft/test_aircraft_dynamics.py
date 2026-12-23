@@ -25,6 +25,13 @@ def test_independent_states(use_quat):
     aircraft = AircraftDynamics(params, use_quat=use_quat)
     state, control = aircraft.trim(25.0, verbose=False)
     initial_x = state.x.copy()
+    np.testing.assert_allclose(state.x_dot[:3], state.ned_velocity)
+    np.testing.assert_array_equal(state.x_dot[3:], np.zeros_like(state.x_dot[3:]))
+    np.testing.assert_allclose(
+        state.x_dot,
+        aircraft.state_derivatives(state.x, aircraft.forces_moments(state, control)),
+        atol=1e-3,
+    )
 
     other_x = initial_x.copy()
     other_x[2] = -1500.0
@@ -46,6 +53,34 @@ def test_independent_states(use_quat):
     np.testing.assert_array_equal(other.wind, other_state.wind)
     assert other.rho < first.rho
     assert not np.shares_memory(first.x, state.x)
+
+
+@pytest.mark.parametrize("use_quat", [False, True])
+@pytest.mark.parametrize("gamma,R_orb", [(0.0, np.inf), (0.17, 100.0), (-0.17, -100.0)])
+def test_trim_initial_position_yaw_and_derivative(use_quat, gamma, R_orb):
+    params_file = Path(__file__).resolve().parents[2] / "config/aerosonde_parameters.yaml"
+    params = load_airframe_parameters_from_yaml(params_file)
+    aircraft = AircraftDynamics(params, use_quat=use_quat)
+    pos_ned = np.array([100.0, 200.0, -1500.0])
+    yaw = 1.2
+
+    state, control = aircraft.trim(
+        25.0, gamma, R_orb, verbose=False, pos_ned=pos_ned, yaw=yaw
+    )
+
+    np.testing.assert_array_equal(state.ned_position, pos_ned)
+    assert state.yaw == pytest.approx(yaw)
+    assert state.airspeed == pytest.approx(25.0)
+    assert state.path_angle == pytest.approx(gamma, abs=1e-5)
+    assert state.yaw_rate == pytest.approx(25.0 * np.cos(gamma) / R_orb)
+    np.testing.assert_allclose(state.x_dot[:3], state.ned_velocity)
+    np.testing.assert_array_equal(state.x_dot[3:6], np.zeros(3))
+    np.testing.assert_array_equal(state.x_dot[-3:], np.zeros(3))
+    np.testing.assert_allclose(
+        state.x_dot,
+        aircraft.state_derivatives(state.x, aircraft.forces_moments(state, control)),
+        atol=1e-3,
+    )
 
 
 def test_state_snapshot_is_frozen_and_independent():
