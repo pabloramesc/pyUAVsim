@@ -33,14 +33,14 @@ x_trim, delta_trim = aircraft.trim(Va=25.0)
 # Autopilot configuration
 config = AutopilotConfig()
 config.calculate_control_gains(
-    params=aerosonde_params, state_trim=aircraft.state, deltas_trim=ControlInputs(delta_trim)
+    params=aerosonde_params, state_trim=aircraft.state, control_trim=ControlInputs(delta_trim)
 )
 
 # Subsytems
 sensors = StandardSensorSystem()
 estimator = ModelInversionFilter()
 mission = MissionControl(config, waypoints_list, airspeed=25.0)
-controller = Autopilot(config, u0=ControlInputs(delta_trim))
+controller = Autopilot(config, control_ini=ControlInputs(delta_trim))
 actuators = ActuatorSystem()
 
 

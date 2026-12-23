@@ -137,7 +137,7 @@ class AutopilotConfig:
         self,
         params: AirframeParameters,
         state_trim: AircraftState,
-        deltas_trim: ControlInputs,
+        control_trim: ControlInputs,
     ) -> None:
         """Calculate all control gains for the autopilot system.
 
@@ -145,15 +145,15 @@ class AutopilotConfig:
             params: The aircraft's physical properties.
             state_trim: The trimmed state of the aircraft used to compute the control
                 gains.
-            deltas_trim: The trimmed deltas used to compute the control gains.
+            control_trim: The trimmed control inputs used to compute the control gains.
         """
         self._calculate_roll_gains(params, state_trim)
         self._calculate_pitch_gains(params, state_trim)
         self._calculate_course_gains(state_trim)
         self._calculate_altitude_gains(state_trim)
-        self._calculate_airspeed_gains(params, state_trim, deltas_trim)
+        self._calculate_airspeed_gains(params, state_trim, control_trim)
         self._calculate_sideslip_gains(params, state_trim)
-        self._calculate_yaw_damper_gains(params, state_trim, deltas_trim)
+        self._calculate_yaw_damper_gains(params, state_trim, control_trim)
         self._update_min_turn_radius(params, state_trim)
 
     def _calculate_roll_gains(
