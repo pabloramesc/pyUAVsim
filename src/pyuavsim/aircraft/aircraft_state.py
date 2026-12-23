@@ -1,5 +1,8 @@
 """Represent aircraft state and derived flight quantities."""
 
+from dataclasses import dataclass
+from functools import cached_property
+
 import numpy as np
 
 from pyuavsim.environment.isa import isa_density
@@ -13,8 +16,11 @@ from pyuavsim.math.rotation import (
 )
 
 
+@dataclass(frozen=True, eq=False)
 class AircraftState:
-    """Snapshot of aircraft state and derived flight quantities.
+    """Frozen snapshot of aircraft state and derived flight quantities.
+
+    Treat the arrays as read-only to keep cached properties consistent.
 
     Attributes:
         x: State vector [pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r]
@@ -29,6 +35,11 @@ class AircraftState:
         R_sb: Rotation matrix from stability frame to body frame.
     """
 
+    x: np.ndarray
+    x_dot: np.ndarray
+    wind: np.ndarray
+    use_quat: bool
+
     def __init__(
         self,
         x: np.ndarray | None = None,
@@ -36,7 +47,8 @@ class AircraftState:
         wind: np.ndarray | None = None,
         use_quat: bool = False,
     ) -> None:
-        self.use_quat: bool = use_quat
+        """Construct a state, filling in omitted inputs."""
+        object.__setattr__(self, "use_quat", use_quat)
         size = 13 if use_quat else 12
         if x is None:
             x = np.zeros(size)
@@ -49,18 +61,44 @@ class AircraftState:
         self._check_state_array(x_dot)
         self._check_wind_array(wind)
 
-        self.x: np.ndarray = np.array(x, copy=True)
-        self.x_dot: np.ndarray = np.array(x_dot, copy=True)
-        self.wind: np.ndarray = np.array(wind, copy=True)
-        self.rho: float = isa_density(self.altitude)
+        object.__setattr__(self, "x", np.array(x, copy=True))
+        object.__setattr__(self, "x_dot", np.array(x_dot, copy=True))
+        object.__setattr__(self, "wind", np.array(wind, copy=True))
 
+    def _check_state_array(self, x: np.ndarray) -> None:
+        if not isinstance(x, np.ndarray):
+            raise ValueError("type must be a numpy array!")
+        expected_shape = (13,) if self.use_quat else (12,)
+        if x.shape != expected_shape:
+            raise ValueError(f"shape must be {expected_shape}")
+
+    def _check_wind_array(self, w: np.ndarray) -> None:
+        if not isinstance(w, np.ndarray):
+            raise ValueError("type must be a numpy array!")
+        if w.shape != (3,):
+            raise ValueError("shape must be (3,)")
+
+    @cached_property
+    def rho(self) -> float:
+        """Air density at the current altitude."""
+        return isa_density(self.altitude)
+
+    @cached_property
+    def R_vb(self) -> np.ndarray:
+        """Rotation matrix from vehicle frame to body frame."""
         if self.use_quat:
-            R_vb = rot_matrix_quat(self.quaternions)
-        else:
-            R_vb = rot_matrix_zyx(self.attitude_angles)
-        self.R_vb: np.ndarray = R_vb
-        self.R_wb: np.ndarray = rot_matrix_wind(self.alpha, self.beta)
-        self.R_sb: np.ndarray = rot_matrix_wind(self.alpha, 0.0)
+            return rot_matrix_quat(self.quaternions)
+        return rot_matrix_zyx(self.attitude_angles)
+
+    @cached_property
+    def R_wb(self) -> np.ndarray:
+        """Rotation matrix from wind frame to body frame."""
+        return rot_matrix_wind(self.alpha, self.beta)
+
+    @cached_property
+    def R_sb(self) -> np.ndarray:
+        """Rotation matrix from stability frame to body frame."""
+        return rot_matrix_wind(self.alpha, 0.0)
 
     @property
     def ned_position(self) -> np.ndarray:
@@ -246,19 +284,6 @@ class AircraftState:
     def body_acceleration(self) -> np.ndarray:
         """3-size array with body frame accelerations [ax, ay, az] in m/s^2."""
         return self.x_dot[3:6]
-
-    def _check_state_array(self, x: np.ndarray) -> None:
-        if not isinstance(x, np.ndarray):
-            raise ValueError("type must be a numpy array!")
-        expected_shape = (13,) if self.use_quat else (12,)
-        if x.shape != expected_shape:
-            raise ValueError(f"shape must be {expected_shape}")
-
-    def _check_wind_array(self, w: np.ndarray) -> None:
-        if not isinstance(w, np.ndarray):
-            raise ValueError("type must be a numpy array!")
-        if w.shape != (3,):
-            raise ValueError("shape must be (3,)")
 
     def __str__(self) -> str:
         """Return a string representation of the aircraft's state.

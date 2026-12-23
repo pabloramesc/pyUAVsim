@@ -1,6 +1,7 @@
 """Test independent aircraft state propagation."""
 
 import pickle
+from dataclasses import FrozenInstanceError
 from pathlib import Path
 
 import numpy as np
@@ -47,7 +48,7 @@ def test_independent_states(use_quat):
     assert not np.shares_memory(first.x, state.x)
 
 
-def test_state_snapshot_arrays_are_independent():
+def test_state_snapshot_is_frozen_and_independent():
     x = np.zeros(13)
     x[6] = 1.0
     x_dot = np.zeros(13)
@@ -60,18 +61,40 @@ def test_state_snapshot_arrays_are_independent():
     assert state.pn == 0.0
     assert state.x_dot[0] == 0.0
     assert state.wind[0] == 0.0
+    assert state.R_vb is state.R_vb
+    assert state.R_wb is state.R_wb
+    assert state.R_sb is state.R_sb
 
     restored = pickle.loads(pickle.dumps(state))
     np.testing.assert_array_equal(restored.x, state.x)
     np.testing.assert_array_equal(restored.x_dot, state.x_dot)
     np.testing.assert_array_equal(restored.wind, state.wind)
-    restored.x[0] = 50.0
-    assert state.pn == 0.0
+    with pytest.raises(FrozenInstanceError):
+        state.x_dot = x_dot
+    assert not np.shares_memory(restored.x, state.x)
 
     new_state = AircraftState(x=x, x_dot=x_dot, wind=wind, use_quat=state.use_quat)
     assert new_state.pn == 100.0
     assert new_state.x_dot[0] == 5.0
     assert new_state.wind[0] == 10.0
+    assert new_state.R_vb is not state.R_vb
+
+
+def test_state_constructor_defaults_and_validation():
+    state = AircraftState(use_quat=True)
+    np.testing.assert_array_equal(state.quaternions, [1.0, 0.0, 0.0, 0.0])
+    np.testing.assert_array_equal(state.x_dot, np.zeros(13))
+    np.testing.assert_array_equal(state.wind, np.zeros(3))
+
+    with pytest.raises(ValueError, match="shape"):
+        AircraftState(np.zeros(12), use_quat=True)
+    with pytest.raises(ValueError, match="shape"):
+        AircraftState(x_dot=np.zeros(13))
+    with pytest.raises(ValueError, match="shape"):
+        AircraftState(wind=np.zeros(2))
+
+    constructed = AircraftState(state.x, state.x_dot, state.wind, True)
+    assert not np.shares_memory(constructed.x, state.x)
 
 
 @pytest.mark.parametrize("vd", [-12.0, 0.0, 12.0])
