@@ -11,7 +11,7 @@
 # Coding style
 
 - Write simple, minimal, readable code.
-- Follow KISS, YAGNI, and DRY principles.
+- Follow KISS, YAGNI, DRY, and SOLID principles.
 - Keep changes focused and preserve existing behavior unless requested otherwise.
 - Run relevant tests.
 
