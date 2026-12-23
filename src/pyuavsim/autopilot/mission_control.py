@@ -40,20 +40,13 @@ class MissionControl:
     def __init__(
         self,
         config: AutopilotConfig,
-        waypoints: WaypointsList,
-        airspeed: float,
         nav_type: str = "lines",
-        *,
-        altitude: float = 0.0,
-        course: float = 0.0,
     ) -> None:
-        """Configure the route and initial flight targets."""
+        """Configure mission guidance and navigation."""
         self.config = config
         self.nav_type = nav_type
-        self._waypoints = deepcopy(waypoints)
-        self._initial_command = FlightCommand(
-            airspeed=airspeed, altitude=altitude, course=course
-        )
+        self._waypoints: WaypointsList | None = None
+        self._initial_airspeed: float | None = None
 
         self.flight_cmd = FlightCommand()
         self.path_cmd = PathNavCommand()
@@ -62,21 +55,33 @@ class MissionControl:
         self.actions_manager = WaypointActionsManager(
             self.route_manager, self.flight_cmd
         )
+        self.path_navigator = self._create_path_navigator(self.nav_type)
+        self.reset()
+
+    def initialize(self, waypoints: WaypointsList, airspeed: float) -> None:
+        """Load a route and set the initial airspeed target."""
+        if len(waypoints) < 3:
+            raise ValueError("'waypoints' must contain at least 3 waypoints!")
+        if not 0.0 < airspeed < float("inf"):
+            raise ValueError("airspeed must be finite and positive.")
+        self._waypoints = deepcopy(waypoints)
+        self._initial_airspeed = airspeed
         self.reset()
 
     def reset(self) -> None:
         """Restore the configured route, targets and mission progress."""
-        self.route_manager.set_waypoints(deepcopy(self._waypoints))
+        if self._waypoints is None:
+            self.route_manager.reset()
+        else:
+            self.route_manager.set_waypoints(deepcopy(self._waypoints))
         self.path_navigator = self._create_path_navigator(self.nav_type)
         self.path_follower.reset()
         self.actions_manager.reset()
         self.path_cmd.reset()
         self.flight_cmd.reset()
-        self.flight_cmd.airspeed = self._initial_command.airspeed
-        self.flight_cmd.altitude = self._initial_command.altitude
-        self.flight_cmd.course = self._initial_command.course
+        self.flight_cmd.airspeed = self._initial_airspeed
 
-        self.status = "init"
+        self.status = "wait" if self._waypoints is None else "init"
         self.is_on_wait_orbit = False
         self.is_action_running = False
         self.target_waypoint: Waypoint | None = None

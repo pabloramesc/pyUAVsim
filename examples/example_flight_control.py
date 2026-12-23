@@ -24,7 +24,7 @@ config = AutopilotConfig()
 config.calculate_control_gains(
     aerosonde_params, state_trim, trim_control
 )
-ap = Autopilot(config, control_ini=trim_control)
+ap = Autopilot(config, initial_control=trim_control)
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=True, pos_3d=True)

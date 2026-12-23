@@ -24,8 +24,33 @@ def waypoints(action=None, *params):
     return route
 
 
+def test_initialize_replaces_route_and_reset_replays_it():
+    mission = MissionControl(AutopilotConfig())
+    assert mission.status == "wait"
+    with pytest.raises(ValueError, match="waiting"):
+        mission.update(estimated_state(), dt=0.1)
+
+    first_route = waypoints()
+    mission.initialize(first_route, airspeed=25.0)
+    mission.update(estimated_state(), dt=0.1)
+    new_route = waypoints("SET_AIRSPEED", 35.0)
+    mission.initialize(new_route, airspeed=30.0)
+    assert mission.status == "init"
+    assert mission.t == 0.0
+    assert mission.flight_cmd.airspeed == 30.0
+
+    with pytest.raises(ValueError, match="waypoints"):
+        mission.initialize(WaypointsList(), airspeed=20.0)
+    with pytest.raises(ValueError, match="airspeed"):
+        mission.initialize(first_route, airspeed=0.0)
+    mission.reset()
+    assert mission.flight_cmd.airspeed == 30.0
+    assert mission.route_manager.get_waypoint(1).action is not None
+
+
 def test_mission_uses_estimated_state_and_runtime_timestep():
-    mission = MissionControl(AutopilotConfig(), waypoints(), airspeed=25.0)
+    mission = MissionControl(AutopilotConfig())
+    mission.initialize(waypoints(), airspeed=25.0)
     command = mission.update(estimated_state(), dt=0.1)
     assert mission.status == "nav"
     assert mission.target_waypoint.id == 2
@@ -46,9 +71,8 @@ def test_mission_uses_estimated_state_and_runtime_timestep():
 
 def test_reset_restores_route_and_initial_targets():
     route = waypoints("SET_AIRSPEED", 30.0)
-    mission = MissionControl(
-        AutopilotConfig(), route, airspeed=25.0, altitude=50.0, course=0.2
-    )
+    mission = MissionControl(AutopilotConfig())
+    mission.initialize(route, airspeed=25.0)
     mission.update(estimated_state(), dt=0.1)
     command = mission.update(estimated_state(pn=400.0), dt=0.1)
     assert command.airspeed == pytest.approx(30.0)
@@ -59,8 +83,8 @@ def test_reset_restores_route_and_initial_targets():
     assert mission.t == 0.0
     assert mission.status == "init"
     assert mission.flight_cmd.airspeed == pytest.approx(25.0)
-    assert mission.flight_cmd.altitude == pytest.approx(50.0)
-    assert mission.flight_cmd.course == pytest.approx(0.2)
+    assert mission.flight_cmd.altitude is None
+    assert mission.flight_cmd.course is None
     assert not mission.route_manager.get_waypoint(1).action.is_done()
 
     mission.update(estimated_state(), dt=0.1)
@@ -70,9 +94,8 @@ def test_reset_restores_route_and_initial_targets():
 
 
 def test_timed_orbit_uses_update_timestep():
-    mission = MissionControl(
-        AutopilotConfig(), waypoints("ORBIT_TIME", 0.5), airspeed=25.0
-    )
+    mission = MissionControl(AutopilotConfig())
+    mission.initialize(waypoints("ORBIT_TIME", 0.5), airspeed=25.0)
     mission.update(estimated_state(), dt=0.1)
     orbit = estimated_state(pn=400.0)
     mission.update(orbit, dt=0.2)
@@ -88,7 +111,8 @@ def test_timed_orbit_uses_update_timestep():
 
 def test_reset_removes_generated_start_waypoint():
     route = waypoints()
-    mission = MissionControl(AutopilotConfig(), route, airspeed=25.0)
+    mission = MissionControl(AutopilotConfig())
+    mission.initialize(route, airspeed=25.0)
     start = estimated_state(pn=-200.0, pd=-80.0)
     mission.update(start, dt=0.1)
     np.testing.assert_allclose(

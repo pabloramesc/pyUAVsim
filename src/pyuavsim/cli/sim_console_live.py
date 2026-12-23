@@ -63,14 +63,14 @@ class SimConsoleLive:
 
     def generate_header(self, data: SimulationData) -> Panel:
         t_real = time.time() - self.t0
-        t_sim_str = seconds_to_dhms(data.t_sim)
+        t_sim_str = seconds_to_dhms(data.sim_time)
         t_real_str = seconds_to_dhms(t_real)
 
         raw_text = (
             f"Real Time: {t_real_str}, "
             f"Sim Time: {t_sim_str}, "
-            f"Sim Time Step: {data.dt_sim:.4f} s, "
-            f"Sim Iterations: {data.k_sim:d}"
+            f"Sim Time Step: {data.sim_dt:.4f} s, "
+            f"Sim Iterations: {data.sim_step:d}"
         )
         text = Text.from_markup(raw_text)
         self.highlighter.highlight(text)

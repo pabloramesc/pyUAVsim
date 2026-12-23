@@ -11,9 +11,9 @@ from pyuavsim.autopilot.mission_control import MissionControl
 
 @dataclass
 class SimulationData:
-    dt_sim: float
-    t_sim: float
-    k_sim: int
+    sim_dt: float
+    sim_time: float
+    sim_step: int
     uav_state: AircraftState
     control_deltas: ControlInputs
     autopilot_status: AutopilotStatus
@@ -23,7 +23,7 @@ class SimulationData:
 class SimulationDataConnector:
     def __init__(self, q: Queue) -> None:
         self.q = q
-        self.last_data: SimulationData = None
+        self.last_data: SimulationData | None = None
         self.data_buffer: list[SimulationData] = []
         self.initialize()
 

@@ -11,4 +11,4 @@ class ActuatorSystem:
         """Return an independent copy of the commanded controls."""
         if not 0.0 < dt < float("inf"):
             raise ValueError("dt must be finite and positive.")
-        return ControlInputs(control.delta, max_angle=control.max_angle)
+        return ControlInputs(control.values)

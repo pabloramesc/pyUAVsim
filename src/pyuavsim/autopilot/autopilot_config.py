@@ -278,7 +278,7 @@ class AutopilotConfig:
         beta_trim = state_trim.beta
         u_trim, v_trim, w_trim = state_trim.body_velocity
         p_trim, q_trim, r_trim = state_trim.angular_rates
-        delta_a_trim, delta_e_trim, delta_r_trim, delta_t_trim = deltas_trim.delta
+        delta_a_trim, delta_e_trim, delta_r_trim, delta_t_trim = deltas_trim.values
         Yv = (
             (
                 (0.25 * rho_S * params.b * v_trim / (params.m * Va_trim))

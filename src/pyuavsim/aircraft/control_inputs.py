@@ -1,83 +1,58 @@
 """Represent aircraft control surface and throttle inputs."""
 
+from dataclasses import dataclass
+
 import numpy as np
 
 
+@dataclass(frozen=True, eq=False)
 class ControlInputs:
+    values: np.ndarray
+
     def __init__(
-        self, delta0: np.ndarray | None = None, max_angle: float = np.pi / 2
+        self, values: np.ndarray | None = None
     ) -> None:
         """Initialize de ControlDeltas class.
 
         Args:
-            delta0: 4-size array with initial control deltas array [da, de, dr, dt], by
-                default None
-            max_angle: Maximum deflection angle (absolute value) for control surfaces,
-                by default np.pi/2
+            values: Initial control input array, defaults to zero.
 
         Notes:
             Deltas array (4 variables):
-            - da: aileron deflection angle (rads)
-            - de: elevator deflection angle (rads)
-            - dr: rudder deflection angle (rads)
-            - dt: throttle setting between 0.0 and 1.0 (adimensional)
+            - delta_a: aileron deflection angle (rads)
+            - delta_e: elevator deflection angle (rads)
+            - delta_r: rudder deflection angle (rads)
+            - delta_t: throttle setting between 0.0 and 1.0 (adimensional)
         """
-        if delta0 is None:
-            self.delta = np.zeros(4)
-        else:
-            self._check_delta(delta0)
-            self.delta = np.copy(delta0)
-        self.max_angle = max_angle
-
-    def update(self, delta: np.ndarray) -> None:
-        """Update the control deltas.
-
-        Args:
-            delta: 4-size array with initial control deltas array [da, de, dr, dt]
-        """
-        self._check_delta(delta)
-        self.delta = np.copy(delta)
+        if values is None:
+            values = np.zeros(4)
+        self._check_values(values)
+        object.__setattr__(self, "values", np.copy(values))
 
     @property
     def delta_a(self) -> float:
         """Aileron deflection angle in rads."""
-        return np.clip(self.delta[0], -self.max_angle, +self.max_angle)
+        return self.values[0]
 
     @property
     def delta_e(self) -> float:
         """Elevator deflection angle in rads."""
-        return np.clip(self.delta[1], -self.max_angle, +self.max_angle)
+        return self.values[1]
 
     @property
     def delta_r(self) -> float:
         """Rudder deflection angle in rads."""
-        return np.clip(self.delta[2], -self.max_angle, +self.max_angle)
+        return self.values[2]
 
     @property
     def delta_t(self) -> float:
         """Throttle setting between 0.0 and 1.0."""
-        return np.clip(self.delta[3], 0.0, 1.0)
+        return self.values[3]
 
-    @delta_a.setter
-    def delta_a(self, value: float) -> None:
-        self.delta[0] = np.clip(value, -self.max_angle, +self.max_angle)
-
-    @delta_e.setter
-    def delta_e(self, value: float) -> None:
-        self.delta[1] = np.clip(value, -self.max_angle, +self.max_angle)
-
-    @delta_r.setter
-    def delta_r(self, value: float) -> None:
-        self.delta[2] = np.clip(value, -self.max_angle, +self.max_angle)
-
-    @delta_t.setter
-    def delta_t(self, value: float) -> None:
-        self.delta[3] = np.clip(value, 0.0, 1.0)
-
-    def _check_delta(self, delta: np.ndarray) -> None:
-        if not isinstance(delta, np.ndarray):
+    def _check_values(self, values: np.ndarray) -> None:
+        if not isinstance(values, np.ndarray):
             raise ValueError("type must be a numpy array!")
-        if delta.shape != (4,):
+        if values.shape != (4,):
             raise ValueError("shape must be (4,)")
 
     def __str__(self) -> str:

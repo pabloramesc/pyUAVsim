@@ -21,11 +21,12 @@ state, trim_control = uav.trim(Va=25.0)
 
 config = AutopilotConfig()
 config.calculate_control_gains(aerosonde_params, state, trim_control)
-autopilot = Autopilot(config, control_ini=trim_control)
+autopilot = Autopilot(config, initial_control=trim_control)
 
 waypoints_file = r"config/go_waypoint.wp"
 waypoints_list = load_waypoints_from_txt(waypoints_file)
-mission = MissionControl(config, waypoints_list, airspeed=25.0)
+mission = MissionControl(config)
+mission.initialize(waypoints_list, airspeed=25.0)
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=False, pos_3d=True)

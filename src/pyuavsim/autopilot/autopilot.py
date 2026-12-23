@@ -16,14 +16,13 @@ class Autopilot:
     """Compute aircraft control inputs from flight commands and state feedback."""
 
     def __init__(
-        self, config: AutopilotConfig, control_ini: ControlInputs | None = None
+        self, config: AutopilotConfig, initial_control: ControlInputs | None = None
     ) -> None:
         self.config = config
         self.flight_control = FlightControl(config)
         self.mode: str | None = None
-        self._initial_control = ControlInputs(
-            control_ini.delta if control_ini is not None else None,
-            max_angle=np.deg2rad(45.0),
+        self._initial_control = (
+            np.copy(initial_control.values) if initial_control is not None else np.zeros(4)
         )
         self.reset()
 
@@ -31,9 +30,7 @@ class Autopilot:
         """Reset the controller history and restore initial control inputs."""
         self.flight_control.reset()
         self.status = AutopilotStatus()
-        self.control_deltas = ControlInputs(
-            self._initial_control.delta, self._initial_control.max_angle
-        )
+        self.control_deltas = self._limited_control(self._initial_control)
         self._hold_course = False
         self._hold_altitude = False
 
@@ -56,22 +53,34 @@ class Autopilot:
         self.status.update_aircraft_state(state)
         self._update_targets(state, commands, dt)
 
-        control = ControlInputs(max_angle=self._initial_control.max_angle)
-        control.delta_a = self.flight_control.roll_hold_with_aileron(
+        delta_a = self.flight_control.roll_hold_with_aileron(
             self.status.target_roll, state.roll, state.p
         )
-        control.delta_e = self.flight_control.pitch_hold_with_elevator(
+        delta_e = self.flight_control.pitch_hold_with_elevator(
             self.status.target_pitch, state.pitch, state.q
         )
-        control.delta_r = self.flight_control.yaw_damper_with_rudder(state.r, dt)
-        control.delta_r += self.flight_control.turn_coordination_with_rudder(
+        delta_r = self.flight_control.yaw_damper_with_rudder(state.r, dt)
+        delta_r += self.flight_control.turn_coordination_with_rudder(
             state.yaw_rate, state.groundspeed, state.roll, dt
         )
-        control.delta_t = self.flight_control.airspeed_hold_with_throttle(
+        delta_t = self.flight_control.airspeed_hold_with_throttle(
             self.status.target_airspeed, state.airspeed, dt
         )
+        control = self._limited_control(np.array([delta_a, delta_e, delta_r, delta_t]))
         self.control_deltas = control
         return control
+
+    def _limited_control(self, delta: np.ndarray) -> ControlInputs:
+        """Apply configured limits to control outputs."""
+        lower = np.array([
+            self.config.min_aileron, self.config.min_elevator,
+            self.config.min_rudder, self.config.min_throttle,
+        ])
+        upper = np.array([
+            self.config.max_aileron, self.config.max_elevator,
+            self.config.max_rudder, self.config.max_throttle,
+        ])
+        return ControlInputs(np.clip(delta, lower, upper))
 
     def _update_targets(
         self,
@@ -112,7 +121,10 @@ class Autopilot:
             raise ValueError("invalid autopilot mode!")
 
     def run_manual_mode(self, joystick: ControlInputs) -> ControlInputs:
-        return ControlInputs(joystick.delta, 0.25 * np.pi)
+        values = np.copy(joystick.values)
+        values[:3] = np.clip(values[:3], -0.25 * np.pi, 0.25 * np.pi)
+        values[3] = np.clip(values[3], 0.0, 1.0)
+        return ControlInputs(values)
 
     def run_fbw_mode(
         self, dt: float, state: AircraftState, joystick: ControlInputs

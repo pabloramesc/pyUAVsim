@@ -1,4 +1,4 @@
-from dataclasses import replace
+from dataclasses import FrozenInstanceError, replace
 
 import numpy as np
 import pytest
@@ -20,6 +20,17 @@ def configured_gains():
     config.kp_airspeed_throttle = 0.03
     config.ki_airspeed_throttle = 0.01
     return config
+
+
+def test_control_inputs_are_frozen_and_copy_input():
+    values = np.array([2.0, -2.0, 0.1, 1.5])
+    control = ControlInputs(values=values)
+    values[0] = 0.0
+    assert control.delta_a == pytest.approx(2.0)
+    assert control.delta_e == pytest.approx(-2.0)
+    assert control.delta_t == pytest.approx(1.5)
+    with pytest.raises(FrozenInstanceError):
+        control.values = np.zeros(4)
 
 
 def estimated_state():
@@ -53,19 +64,18 @@ def test_estimated_state_feedback_matches_existing_control_laws():
         pitch = reference.altitude_hold_with_pitch(
             commands.altitude, state.altitude, dt
         )
-        expected = ControlInputs(max_angle=np.deg2rad(45.0))
-        expected.delta_a = reference.roll_hold_with_aileron(roll, state.roll, state.p)
-        expected.delta_e = reference.pitch_hold_with_elevator(
+        delta_a = reference.roll_hold_with_aileron(roll, state.roll, state.p)
+        delta_e = reference.pitch_hold_with_elevator(
             pitch, state.pitch, state.q
         )
-        expected.delta_r = reference.yaw_damper_with_rudder(state.r, dt)
-        expected.delta_r += reference.turn_coordination_with_rudder(
+        delta_r = reference.yaw_damper_with_rudder(state.r, dt)
+        delta_r += reference.turn_coordination_with_rudder(
             state.yaw_rate, state.groundspeed, state.roll, dt
         )
-        expected.delta_t = reference.airspeed_hold_with_throttle(
+        delta_t = reference.airspeed_hold_with_throttle(
             commands.airspeed, state.airspeed, dt
         )
-        np.testing.assert_allclose(control.delta, expected.delta)
+        np.testing.assert_allclose(control.values, [delta_a, delta_e, delta_r, delta_t])
 
     assert autopilot.status.roll == pytest.approx(state.roll)
     assert autopilot.status.altitude == pytest.approx(state.altitude)
@@ -76,7 +86,7 @@ def test_partial_commands_retain_targets_and_direct_attitude_is_supported():
     autopilot = Autopilot(configured_gains())
     state = estimated_state()
     first = autopilot.update(state, FlightCommand(course=0.3, altitude=55.0), dt=0.01)
-    first_delta = first.delta.copy()
+    first_delta = first.values.copy()
     initial_roll_target = autopilot.status.target_roll
 
     new_state = replace(state, course_angle=0.2)
@@ -85,7 +95,7 @@ def test_partial_commands_retain_targets_and_direct_attitude_is_supported():
     assert autopilot.status.target_altitude == pytest.approx(55.0)
     assert autopilot.status.target_airspeed == pytest.approx(25.0)
     assert autopilot.status.target_roll < initial_roll_target
-    np.testing.assert_array_equal(first.delta, first_delta)
+    np.testing.assert_array_equal(first.values, first_delta)
 
     autopilot.update(
         new_state, FlightCommand(roll=0.15, pitch=0.05, airspeed=30.0), dt=0.01
@@ -101,25 +111,45 @@ def test_reset_clears_all_controller_history():
     autopilot = Autopilot(configured_gains(), initial_control)
     state = estimated_state()
     commands = FlightCommand(course=0.3, altitude=55.0, airspeed=27.0)
-    initial_output = autopilot.update(state, commands, dt=0.01).delta.copy()
+    initial_output = autopilot.update(state, commands, dt=0.01).values.copy()
     autopilot.update(state, commands, dt=0.02)
     assert autopilot.flight_control.pid_course_roll.prev_intg != 0.0
 
     autopilot.reset()
-    np.testing.assert_allclose(autopilot.control_deltas.delta, initial_control.delta)
+    np.testing.assert_allclose(autopilot.control_deltas.values, initial_control.values)
     assert autopilot.status.pos_ned is None
     assert autopilot.flight_control.xi_damper == 0.0
     assert autopilot.flight_control.pid_course_roll.prev_intg == 0.0
     np.testing.assert_allclose(
-        autopilot.update(state, commands, dt=0.01).delta, initial_output
+        autopilot.update(state, commands, dt=0.01).values, initial_output
     )
+
+
+def test_control_outputs_use_configured_limits():
+    config = configured_gains()
+    config.min_aileron, config.max_aileron = -0.2, 1.0
+    config.min_elevator, config.max_elevator = -0.3, 0.4
+    config.min_rudder, config.max_rudder = -0.1, 0.15
+    config.min_throttle, config.max_throttle = 0.2, 0.8
+    initial = ControlInputs(np.array([1.2, -0.5, 0.3, 0.9]))
+    autopilot = Autopilot(config, initial_control=initial)
+    np.testing.assert_allclose(autopilot.control_deltas.values, [1.0, -0.3, 0.15, 0.8])
+    assert autopilot.control_deltas.delta_a == pytest.approx(1.0)
+    autopilot.flight_control.yaw_damper_with_rudder = lambda r, dt: 0.15
+    autopilot.flight_control.turn_coordination_with_rudder = lambda *args: 0.15
+    control = autopilot.update(estimated_state(), FlightCommand(roll=2.0), 0.01)
+    assert control.delta_a == pytest.approx(1.0)
+    assert control.delta_r == pytest.approx(0.15)
+    assert control.delta_t >= 0.2
+    autopilot.reset()
+    np.testing.assert_allclose(autopilot.control_deltas.values, [1.0, -0.3, 0.15, 0.8])
 
 
 def test_true_state_feedback_and_zero_groundspeed():
     autopilot = Autopilot(configured_gains())
     state = AircraftState()
     control = autopilot.update(state, FlightCommand(roll=0.1, pitch=0.0), dt=0.01)
-    assert np.isfinite(control.delta).all()
+    assert np.isfinite(control.values).all()
     assert autopilot.status.beta == pytest.approx(state.beta)
     x = state.x.copy()
     x[0] = 100.0

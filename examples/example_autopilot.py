@@ -28,7 +28,7 @@ state, trim_control = uav.trim(Va=25.0)
 
 config = AutopilotConfig()
 config.calculate_control_gains(aerosonde_params, state, trim_control)
-autopilot = Autopilot(config, control_ini=trim_control)
+autopilot = Autopilot(config, initial_control=trim_control)
 line_follower = LinePathFollower(autopilot.config)
 line_follower.set_path(np.array([0, 500, -1e3]), np.array([1, 0, -0.2]))
 orbit_follower = OrbitPathFollower(autopilot.config)
