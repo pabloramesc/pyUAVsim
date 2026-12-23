@@ -2,6 +2,8 @@
 
 from typing import override
 
+import numpy as np
+
 from pyuavsim.aircraft import AircraftState, ActuatorCommands
 from pyuavsim.gui.attitude_view import AttitudeView
 from pyuavsim.gui.horizontal_bar_view import HorizontalBarView
@@ -78,8 +80,8 @@ class MainStatusPanel(Panel):
                 provided.
         """
         self.position_plot.add_data(state.ned_position)
-        self.altitude_plot.add_data(state.altitude, time)
-        self.airspeed_plot.add_data(state.airspeed, time)
+        self.altitude_plot.add_data(np.array([state.altitude]), time)
+        self.airspeed_plot.add_data(np.array([state.airspeed]), time)
 
     def update_plots(self) -> None:
         """Update the position, altitude, and airspeed plots."""

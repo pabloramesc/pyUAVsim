@@ -23,13 +23,16 @@ class BasePlotter(ABC):
     ) -> None:
         N = 100
         ang = np.linspace(-np.pi, +np.pi, N)
-        circle = np.zeros((N, 3)) if self.is_3d else np.zeros((N, 2))
+        circle = np.zeros((N, 3))
         circle[:, 0] = radius * np.cos(ang) + center[0]
         circle[:, 1] = radius * np.sin(ang) + center[1]
         if self.is_3d:
             circle[:, 2] = center[2] * np.ones_like(ang)
         xyz = ned2xyz(circle)
-        self.ax.plot(xyz[:, 0], xyz[:, 1], xyz[:, 2] if self.is_3d else None, style)
+        if self.is_3d:
+            self.ax.plot(xyz[:, 0], xyz[:, 1], xyz[:, 2], style)
+        else:
+            self.ax.plot(xyz[:, 0], xyz[:, 1], style)
 
     def show(self) -> None:
         plt.show()

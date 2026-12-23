@@ -3,15 +3,15 @@
 import numpy as np
 from matplotlib import pyplot as plt
 
-from pyuavsim.autopilot.line_follower import LineFollower
-from pyuavsim.autopilot.orbit_follower import OrbitFollower
+from pyuavsim.autopilot.line_follower import LinePathFollower
+from pyuavsim.autopilot.orbit_follower import OrbitPathFollower
 from pyuavsim.plot.base_plotter import BasePlotter
 
 
 class LineFollowerPlotter(BasePlotter):
     """Class for plotting the course field of a LineFollower."""
 
-    def __init__(self, line_follower: LineFollower, ax: plt.Axes = None) -> None:
+    def __init__(self, line_follower: LinePathFollower, ax: plt.Axes = None) -> None:
         """Initialize the LineFollowerPlotter with a LineFollower instance.
 
         Args:
@@ -70,7 +70,7 @@ class LineFollowerPlotter(BasePlotter):
 class OrbitFollowerPlotter(BasePlotter):
     """Class for plotting the course field of an OrbitFollower."""
 
-    def __init__(self, orbit_follower: OrbitFollower, ax: plt.Axes = None) -> None:
+    def __init__(self, orbit_follower: OrbitPathFollower, ax: plt.Axes = None) -> None:
         """Initialize the OrbitFollowerPlotter with an OrbitFollower instance.
 
         Args:
@@ -119,5 +119,5 @@ class OrbitFollowerPlotter(BasePlotter):
         # Plotting
         self.ax.plot(ce, cn, "ro")  # Plot orbit center
         self.plot_horizontal_circle([cn, ce], r, style="r--")  # Orbit path
-        self.ax.quiver(pe, pn, qn, qe)  # Plot vector arrows
+        self.ax.quiver(pe, pn, qe, qn)  # Plot vector arrows
         plt.show()
