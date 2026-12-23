@@ -5,7 +5,7 @@ import numpy as np
 
 from pyuavsim.aircraft import (
     AircraftState,
-    ControlInputs,
+    ActuatorCommands,
     PropulsionModel,
     load_airframe_parameters_from_yaml,
 )
@@ -30,7 +30,7 @@ torque_results = []
 for dt in delta_throttle:
     thrust = []
     torque = []
-    deltas = ControlInputs(np.array([0.0, 0.0, 0.0, dt]))
+    deltas = ActuatorCommands(np.array([0.0, 0.0, 0.0, dt]))
     for va in airspeed:
         state = AircraftState(
             np.array([0.0, 0.0, 0.0, va, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])

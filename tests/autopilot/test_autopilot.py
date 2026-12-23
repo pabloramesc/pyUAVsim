@@ -4,8 +4,10 @@ import numpy as np
 import pytest
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
-from pyuavsim.aircraft.control_inputs import ControlInputs
-from pyuavsim.autopilot import Autopilot, AutopilotConfig, FlightCommand, FlightControl
+from pyuavsim.aircraft.actuator_commands import ActuatorCommands
+from pyuavsim.autopilot import (
+    Autopilot, AutopilotConfig, FixedWingMixer, FlightCommand, FlightControl,
+)
 from pyuavsim.estimation.estimation_filter import EstimatedState
 
 
@@ -22,15 +24,34 @@ def configured_gains():
     return config
 
 
-def test_control_inputs_are_frozen_and_copy_input():
+def test_actuator_commands_are_frozen_and_copy_input():
     values = np.array([2.0, -2.0, 0.1, 1.5])
-    control = ControlInputs(values=values)
+    control = ActuatorCommands(values=values)
     values[0] = 0.0
-    assert control.delta_a == pytest.approx(2.0)
-    assert control.delta_e == pytest.approx(-2.0)
-    assert control.delta_t == pytest.approx(1.5)
+    assert control.aileron == pytest.approx(2.0)
+    assert control.elevator == pytest.approx(-2.0)
+    assert control.throttle == pytest.approx(1.5)
     with pytest.raises(FrozenInstanceError):
         control.values = np.zeros(4)
+
+
+def test_fixed_wing_mixer_maps_named_channels():
+    commands = FixedWingMixer().mix(0.1, -0.2, 0.3, 0.4)
+    assert commands.aileron == pytest.approx(0.1)
+    assert commands.elevator == pytest.approx(-0.2)
+    assert commands.rudder == pytest.approx(0.3)
+    assert commands.throttle == pytest.approx(0.4)
+    np.testing.assert_allclose(commands.values, [0.1, -0.2, 0.3, 0.4])
+
+
+def test_autopilot_uses_supplied_mixer():
+    class CustomMixer(FixedWingMixer):
+        def mix(self, roll, pitch, yaw, throttle):
+            return ActuatorCommands(aileron=0.1, elevator=-0.2, rudder=0.05, throttle=0.5)
+
+    autopilot = Autopilot(configured_gains(), mixer=CustomMixer())
+    commands = autopilot.update(estimated_state(), FlightCommand(), 0.01)
+    np.testing.assert_allclose(commands.values, [0.1, -0.2, 0.05, 0.5])
 
 
 def estimated_state():
@@ -107,7 +128,7 @@ def test_partial_commands_retain_targets_and_direct_attitude_is_supported():
 
 
 def test_reset_clears_all_controller_history():
-    initial_control = ControlInputs(np.array([0.0, -0.1, 0.0, 0.6]))
+    initial_control = ActuatorCommands(np.array([0.0, -0.1, 0.0, 0.6]))
     autopilot = Autopilot(configured_gains(), initial_control)
     state = estimated_state()
     commands = FlightCommand(course=0.3, altitude=55.0, airspeed=27.0)
@@ -131,16 +152,16 @@ def test_control_outputs_use_configured_limits():
     config.min_elevator, config.max_elevator = -0.3, 0.4
     config.min_rudder, config.max_rudder = -0.1, 0.15
     config.min_throttle, config.max_throttle = 0.2, 0.8
-    initial = ControlInputs(np.array([1.2, -0.5, 0.3, 0.9]))
+    initial = ActuatorCommands(np.array([1.2, -0.5, 0.3, 0.9]))
     autopilot = Autopilot(config, initial_control=initial)
     np.testing.assert_allclose(autopilot.control_deltas.values, [1.0, -0.3, 0.15, 0.8])
-    assert autopilot.control_deltas.delta_a == pytest.approx(1.0)
+    assert autopilot.control_deltas.aileron == pytest.approx(1.0)
     autopilot.flight_control.yaw_damper_with_rudder = lambda r, dt: 0.15
     autopilot.flight_control.turn_coordination_with_rudder = lambda *args: 0.15
     control = autopilot.update(estimated_state(), FlightCommand(roll=2.0), 0.01)
-    assert control.delta_a == pytest.approx(1.0)
-    assert control.delta_r == pytest.approx(0.15)
-    assert control.delta_t >= 0.2
+    assert control.aileron == pytest.approx(1.0)
+    assert control.rudder == pytest.approx(0.15)
+    assert control.throttle >= 0.2
     autopilot.reset()
     np.testing.assert_allclose(autopilot.control_deltas.values, [1.0, -0.3, 0.15, 0.8])
 

@@ -2,7 +2,7 @@
 
 from typing import override
 
-from pyuavsim.aircraft import AircraftState, ControlInputs
+from pyuavsim.aircraft import AircraftState, ActuatorCommands
 from pyuavsim.gui.attitude_view import AttitudeView
 from pyuavsim.gui.horizontal_bar_view import HorizontalBarView
 from pyuavsim.gui.panel_base import Panel
@@ -87,7 +87,7 @@ class MainStatusPanel(Panel):
         self.altitude_plot.update_plot()
         self.airspeed_plot.update_plot()
 
-    def update_views(self, state: AircraftState, deltas: ControlInputs) -> None:
+    def update_views(self, state: AircraftState, deltas: ActuatorCommands) -> None:
         """Update the attitude and control deltas views.
 
         Args:
@@ -99,14 +99,14 @@ class MainStatusPanel(Panel):
                 provided.
         """
         self.attitude_view.update_view(state.attitude_angles)
-        self.delta_a_view.update_view(deltas.delta_a)
-        self.delta_e_view.update_view(deltas.delta_e)
-        self.delta_r_view.update_view(deltas.delta_r)
-        self.delta_t_view.update_view(deltas.delta_t)
+        self.delta_a_view.update_view(deltas.aileron)
+        self.delta_e_view.update_view(deltas.elevator)
+        self.delta_r_view.update_view(deltas.rudder)
+        self.delta_t_view.update_view(deltas.throttle)
 
     @override
     def update(
-        self, state: AircraftState, deltas: ControlInputs, pause: float = 0.01
+        self, state: AircraftState, deltas: ActuatorCommands, pause: float = 0.01
     ) -> None:
         """Update attitude, control deltas, position, altitude, and airspeed views.
 

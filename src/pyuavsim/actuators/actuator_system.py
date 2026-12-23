@@ -1,4 +1,4 @@
-from pyuavsim.aircraft.control_inputs import ControlInputs
+from pyuavsim.aircraft.actuator_commands import ActuatorCommands
 
 
 class ActuatorSystem:
@@ -7,8 +7,8 @@ class ActuatorSystem:
     def reset(self) -> None:
         """Reset actuator state."""
 
-    def update(self, control: ControlInputs, dt: float) -> ControlInputs:
+    def update(self, control: ActuatorCommands, dt: float) -> ActuatorCommands:
         """Return an independent copy of the commanded controls."""
         if not 0.0 < dt < float("inf"):
             raise ValueError("dt must be finite and positive.")
-        return ControlInputs(control.values)
+        return ActuatorCommands(control.values)

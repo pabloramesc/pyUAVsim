@@ -10,7 +10,7 @@ import pytest
 from pyuavsim.aircraft import (
     AircraftDynamics,
     AircraftState,
-    ControlInputs,
+    ActuatorCommands,
     load_airframe_parameters_from_yaml,
 )
 from pyuavsim.estimation import IdealFilter
@@ -38,7 +38,7 @@ def test_independent_states(use_quat):
     other_state = AircraftState(
         other_x, wind=np.array([2.0, 1.0, 0.0]), use_quat=use_quat
     )
-    other_control = ControlInputs(np.array([0.0, 0.0, 0.0, 0.5]))
+    other_control = ActuatorCommands(np.array([0.0, 0.0, 0.0, 0.5]))
 
     first = aircraft.update(state, control, 0.01)
     other = aircraft.update(other_state, other_control, 0.02)

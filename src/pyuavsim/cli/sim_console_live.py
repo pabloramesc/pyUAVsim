@@ -90,10 +90,10 @@ class SimConsoleLive:
         table.add_column("Value", style="bold green", justify="right")
         table.add_column("Units")
 
-        table.add_row("Aileron:", f"{np.rad2deg(deltas.delta_a):.2f}", "deg")
-        table.add_row("Elevator:", f"{np.rad2deg(deltas.delta_e):.2f}", "deg")
-        table.add_row("Rudder:", f"{np.rad2deg(deltas.delta_r):.2f}", "deg")
-        table.add_row("Throttle:", f"{deltas.delta_t * 100.0:.2f}", "%")
+        table.add_row("Aileron:", f"{np.rad2deg(deltas.aileron):.2f}", "deg")
+        table.add_row("Elevator:", f"{np.rad2deg(deltas.elevator):.2f}", "deg")
+        table.add_row("Rudder:", f"{np.rad2deg(deltas.rudder):.2f}", "deg")
+        table.add_row("Throttle:", f"{deltas.throttle * 100.0:.2f}", "%")
 
         return Panel(
             table,

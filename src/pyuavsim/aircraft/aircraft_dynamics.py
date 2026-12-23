@@ -7,7 +7,7 @@ from scipy.optimize import minimize
 from pyuavsim.aircraft.aerodynamic_model import AerodynamicModel
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.airframe_parameters import AirframeParameters
-from pyuavsim.aircraft.control_inputs import ControlInputs
+from pyuavsim.aircraft.actuator_commands import ActuatorCommands
 from pyuavsim.aircraft.propulsion_model import PropulsionModel
 from pyuavsim.environment.constants import EARTH_GRAVITY_VECTOR
 from pyuavsim.math.kinematics import euler_kinematics, quaternion_kinematics
@@ -31,7 +31,7 @@ class AircraftDynamics:
         self.propulsion = PropulsionModel(params)
 
     def update(
-        self, state: AircraftState, control: ControlInputs, dt: float
+        self, state: AircraftState, control: ActuatorCommands, dt: float
     ) -> AircraftState:
         """Propagate the aircraft state through one simulation step.
 
@@ -50,7 +50,7 @@ class AircraftDynamics:
         x_dot = self.state_derivatives(x, u)
         return AircraftState(x=x, x_dot=x_dot, wind=state.wind, use_quat=self.use_quat)
 
-    def forces_moments(self, state: AircraftState, deltas: ControlInputs) -> np.ndarray:
+    def forces_moments(self, state: AircraftState, deltas: ActuatorCommands) -> np.ndarray:
         """Calcuate external forces and moments acting on the aircraft due to gravity, aerodynamics and propulsion.
 
         Args:
@@ -263,7 +263,7 @@ class AircraftDynamics:
         *,
         pos_ned: ArrayLike | None = None,
         yaw: float = 0.0,
-    ) -> tuple[AircraftState, ControlInputs]:
+    ) -> tuple[AircraftState, ActuatorCommands]:
         """Calculate the state and control inputs for steady flight.
 
         Args:
@@ -299,7 +299,7 @@ class AircraftDynamics:
             x = y[0:12].copy()
             x[:3] = pos_ned
             state = AircraftState(x, use_quat=False)
-            deltas = ControlInputs(y[12:16])
+            deltas = ActuatorCommands(y[12:16])
             u = self.forces_moments(state, deltas)
             x_dot = self._state_derivatives_euler(state.x, u)
             err = sum((x_dot_trim - x_dot) ** 2)
@@ -351,7 +351,7 @@ class AircraftDynamics:
         x_trim = result.x[0:12].copy()
         x_trim[:3] = pos_ned
         x_trim[8] = yaw
-        control_trim = ControlInputs(result.x[12:16])
+        control_trim = ActuatorCommands(result.x[12:16])
 
         # Apply the ideal turn rate and calculate velocity at the requested yaw.
         attitude_trim = x_trim[6:9]

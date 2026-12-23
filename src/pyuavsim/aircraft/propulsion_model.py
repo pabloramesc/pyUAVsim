@@ -4,7 +4,7 @@ import numpy as np
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.airframe_parameters import AirframeParameters
-from pyuavsim.aircraft.control_inputs import ControlInputs
+from pyuavsim.aircraft.actuator_commands import ActuatorCommands
 
 
 class PropulsionModel:
@@ -17,7 +17,7 @@ class PropulsionModel:
         self.params = params
 
     def calculate_forces_moments(
-        self, state: AircraftState, deltas: ControlInputs
+        self, state: AircraftState, deltas: ActuatorCommands
     ) -> np.ndarray:
         """Calcuate propulsion forces and moments acting on the aircraft.
 
@@ -29,7 +29,7 @@ class PropulsionModel:
             Calculated external forces and moments array in body frame: [fx, fy, fx, l,
             m, n]
         """
-        Vin = self.params.Vmax * deltas.delta_t
+        Vin = self.params.Vmax * deltas.throttle
 
         # propulsion forces in body frame
         T_prop = self.propulsion_force(Vin, state.airspeed, state.rho)

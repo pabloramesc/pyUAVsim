@@ -5,7 +5,7 @@ from rich.console import Console
 from rich.table import Table
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
-from pyuavsim.aircraft.control_inputs import ControlInputs
+from pyuavsim.aircraft.actuator_commands import ActuatorCommands
 from pyuavsim.autopilot.autopilot_status import AutopilotStatus
 from pyuavsim.autopilot.mission_control import MissionControl
 from pyuavsim.autopilot.route_manager import RouteManager
@@ -64,7 +64,7 @@ class SimConsoleOld:
                 "Not valid style parameter! Valid options are 'simple' or 'table'."
             )
 
-    def print_control_deltas(self, deltas: ControlInputs, style="simple") -> None:
+    def print_control_deltas(self, deltas: ActuatorCommands, style="simple") -> None:
         """Prints the control deltas for the aircraft.
 
         Args:
@@ -290,17 +290,17 @@ class SimConsoleOld:
 
         self.console.print(table)
 
-    def _print_control_deltas_simple(self, deltas: ControlInputs) -> None:
+    def _print_control_deltas_simple(self, deltas: ActuatorCommands) -> None:
         self.console.print(
             "[bold magenta underline]Control Deltas[/bold magenta underline]"
         )
-        self.console.print(f"Aileron: {np.rad2deg(deltas.delta_a):.2f} deg")
-        self.console.print(f"Elevator: {np.rad2deg(deltas.delta_e):.2f} deg")
-        self.console.print(f"Rudder: {np.rad2deg(deltas.delta_r):.2f} deg")
-        self.console.print(f"Throttle: {deltas.delta_t * 100.0:.2f} %")
+        self.console.print(f"Aileron: {np.rad2deg(deltas.aileron):.2f} deg")
+        self.console.print(f"Elevator: {np.rad2deg(deltas.elevator):.2f} deg")
+        self.console.print(f"Rudder: {np.rad2deg(deltas.rudder):.2f} deg")
+        self.console.print(f"Throttle: {deltas.throttle * 100.0:.2f} %")
         self.console.rule()
 
-    def _print_control_deltas_table(self, deltas: ControlInputs) -> None:
+    def _print_control_deltas_table(self, deltas: ActuatorCommands) -> None:
         table = Table()
 
         # Define columns
@@ -308,10 +308,10 @@ class SimConsoleOld:
         table.add_column("Value", style="magenta")
 
         # Add rows to the table
-        table.add_row("Aileron", f"{np.rad2deg(deltas.delta_a):.2f} deg")
-        table.add_row("Elevator", f"{np.rad2deg(deltas.delta_e):.2f} deg")
-        table.add_row("Rudder", f"{np.rad2deg(deltas.delta_r):.2f} deg")
-        table.add_row("Throttle", f"{deltas.delta_t * 100.0:.2f} %")
+        table.add_row("Aileron", f"{np.rad2deg(deltas.aileron):.2f} deg")
+        table.add_row("Elevator", f"{np.rad2deg(deltas.elevator):.2f} deg")
+        table.add_row("Rudder", f"{np.rad2deg(deltas.rudder):.2f} deg")
+        table.add_row("Throttle", f"{deltas.throttle * 100.0:.2f} %")
 
         self.console.print(table)
 

@@ -6,7 +6,7 @@ import numpy as np
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.airframe_parameters import AirframeParameters
-from pyuavsim.aircraft.control_inputs import ControlInputs
+from pyuavsim.aircraft.actuator_commands import ActuatorCommands
 from pyuavsim.aircraft.propulsion_model import PropulsionModel
 from pyuavsim.environment.constants import EARTH_GRAVITY_CONSTANT as g
 from pyuavsim.math.numeric_differentiation import jacobian
@@ -137,7 +137,7 @@ class AutopilotConfig:
         self,
         params: AirframeParameters,
         state_trim: AircraftState,
-        control_trim: ControlInputs,
+        control_trim: ActuatorCommands,
     ) -> None:
         """Calculate all control gains for the autopilot system.
 
@@ -217,14 +217,14 @@ class AutopilotConfig:
         self,
         params: AirframeParameters,
         state_trim: AircraftState,
-        deltas_trim: ControlInputs,
+        deltas_trim: ActuatorCommands,
     ) -> None:
         Va_trim = state_trim.airspeed
         # Propulsion Model
         prop_model = PropulsionModel(params)
         prop_func = lambda x: prop_model.propulsion_force(params.Vmax * x[0], x[1])
         dTp_delta_t, dTp_Va = jacobian(
-            func=prop_func, x0=np.array([deltas_trim.delta_t, Va_trim])
+            func=prop_func, x0=np.array([deltas_trim.throttle, Va_trim])
         )[0]
 
         a_V1 = (
@@ -235,7 +235,7 @@ class AutopilotConfig:
             * (
                 params.CD_0
                 + params.CD_alpha * state_trim.alpha
-                + params.CD_delta_e * deltas_trim.delta_e
+                + params.CD_delta_e * deltas_trim.elevator
             )
             - dTp_Va / params.m
         )
@@ -250,7 +250,7 @@ class AutopilotConfig:
 
         # Airspeed control with pitch
         self.wn_airspeed2 = self.wn_pitch / self.BW_airspeed2
-        K_pitch_DC = self.kp_pitch_elevator * deltas_trim.delta_e / self.wn_pitch**2
+        K_pitch_DC = self.kp_pitch_elevator * deltas_trim.elevator / self.wn_pitch**2
         self.kp_airspeed_pitch = (
             a_V1 - 2.0 * self.zeta_airspeed2 * self.wn_airspeed2
         ) / (K_pitch_DC * g)
@@ -271,7 +271,7 @@ class AutopilotConfig:
         self,
         params: AirframeParameters,
         state_trim: AircraftState,
-        deltas_trim: ControlInputs,
+        deltas_trim: ActuatorCommands,
     ) -> None:
         rho_S = params.rho * params.S
         Va_trim = state_trim.airspeed

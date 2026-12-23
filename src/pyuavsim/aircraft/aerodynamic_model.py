@@ -4,7 +4,7 @@ import numpy as np
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.airframe_parameters import AirframeParameters
-from pyuavsim.aircraft.control_inputs import ControlInputs
+from pyuavsim.aircraft.actuator_commands import ActuatorCommands
 
 
 class AerodynamicModel:
@@ -17,7 +17,7 @@ class AerodynamicModel:
         self.params = params
 
     def calculate_forces_moments(
-        self, state: AircraftState, deltas: ControlInputs
+        self, state: AircraftState, deltas: ActuatorCommands
     ) -> np.ndarray:
         """Calcuate aerodynamic forces and moments acting on the aircraft.
 
@@ -84,7 +84,7 @@ class AerodynamicModel:
             raise ValueError("Model parameter must be 'accurate' or 'linear'!")
         return CL_vs_alpha
 
-    def lift_force(self, state: AircraftState, deltas: ControlInputs) -> float:
+    def lift_force(self, state: AircraftState, deltas: ActuatorCommands) -> float:
         """Calculate the lift force acting on the aircraft.
 
         Args:
@@ -96,7 +96,7 @@ class AerodynamicModel:
         """
         CL_vs_alpha = self.lift_coefficient_vs_alpha(state.alpha)
         CL_vs_q = self.params.CL_q * (0.5 * self.params.c / state.airspeed) * state.q
-        CL_vs_sigma_e = self.params.CL_delta_e * deltas.delta_e
+        CL_vs_sigma_e = self.params.CL_delta_e * deltas.elevator
         F_lift = (
             0.5
             * state.rho
@@ -134,7 +134,7 @@ class AerodynamicModel:
             raise ValueError("Model parameter must be 'quadratic' or 'linear'!")
         return CD_vs_alpha
 
-    def drag_force(self, state: AircraftState, deltas: ControlInputs) -> float:
+    def drag_force(self, state: AircraftState, deltas: ActuatorCommands) -> float:
         """Calculate the drag force acting on the aircraft.
 
         Args:
@@ -146,7 +146,7 @@ class AerodynamicModel:
         """
         CD_vs_alpha = self.drag_coefficient_vs_alpha(state.alpha)
         CD_vs_q = self.params.CD_q * (0.5 * self.params.c / state.airspeed) * state.q
-        CD_vs_sigma_e = self.params.CD_delta_e * deltas.delta_e
+        CD_vs_sigma_e = self.params.CD_delta_e * deltas.elevator
         F_drag = (
             0.5
             * state.rho
@@ -156,7 +156,7 @@ class AerodynamicModel:
         )  # F_drag = 1/2 rho Va^2 S CD(alpha, q, delta_e)
         return F_drag
 
-    def pitch_moment(self, state: AircraftState, deltas: ControlInputs) -> float:
+    def pitch_moment(self, state: AircraftState, deltas: ActuatorCommands) -> float:
         """Calculate the pitching moment acting on the aircraft.
 
         Args:
@@ -168,7 +168,7 @@ class AerodynamicModel:
         """
         Cm_vs_alpha = self.params.Cm_0 + self.params.Cm_alpha * state.alpha
         Cm_vs_q = self.params.Cm_q * (0.5 * self.params.c / state.airspeed) * state.q
-        Cm_vs_sigma_e = self.params.Cm_delta_e * deltas.delta_e
+        Cm_vs_sigma_e = self.params.Cm_delta_e * deltas.elevator
         m = (
             0.5
             * state.rho
@@ -179,7 +179,7 @@ class AerodynamicModel:
         )  # m = 1/2 rho Va^2 S c Cm(alpha, q, delta_e)
         return m
 
-    def lateral_force(self, state: AircraftState, deltas: ControlInputs) -> float:
+    def lateral_force(self, state: AircraftState, deltas: ActuatorCommands) -> float:
         """Calculate the lateral force acting on the aircraft.
 
         Args:
@@ -192,8 +192,8 @@ class AerodynamicModel:
         CY_vs_beta = self.params.CY_0 + self.params.CY_beta * state.beta
         CY_vs_p = self.params.CY_p * (0.5 * self.params.b / state.airspeed) * state.p
         CY_vs_r = self.params.CY_r * (0.5 * self.params.b / state.airspeed) * state.r
-        CY_vs_delta_a = self.params.CY_delta_a * deltas.delta_a
-        CY_vs_delta_r = self.params.CY_delta_r * deltas.delta_r
+        CY_vs_delta_a = self.params.CY_delta_a * deltas.aileron
+        CY_vs_delta_r = self.params.CY_delta_r * deltas.rudder
         fy = (
             0.5
             * state.rho
@@ -203,7 +203,7 @@ class AerodynamicModel:
         )  # fy = 1/2 rho Va**2 S CY(beta, p, r, delta_a, delta_r)
         return fy
 
-    def roll_moment(self, state: AircraftState, deltas: ControlInputs) -> float:
+    def roll_moment(self, state: AircraftState, deltas: ActuatorCommands) -> float:
         """Calculate the roll moment acting on the aircraft.
 
         Args:
@@ -216,8 +216,8 @@ class AerodynamicModel:
         Cl_vs_beta = self.params.Cl_0 + self.params.Cl_beta * state.beta
         Cl_vs_p = self.params.Cl_p * (0.5 * self.params.b / state.airspeed) * state.p
         Cl_vs_r = self.params.Cl_r * (0.5 * self.params.b / state.airspeed) * state.r
-        Cl_vs_delta_a = self.params.Cl_delta_a * deltas.delta_a
-        Cl_vs_delta_r = self.params.Cl_delta_r * deltas.delta_r
+        Cl_vs_delta_a = self.params.Cl_delta_a * deltas.aileron
+        Cl_vs_delta_r = self.params.Cl_delta_r * deltas.rudder
         fy = (
             0.5
             * state.rho
@@ -228,7 +228,7 @@ class AerodynamicModel:
         )  # fy = 1/2 * rho * Va**2 * S * b * Cl(beta, p, r, delta_a, delta_r)
         return fy
 
-    def yaw_moment(self, state: AircraftState, deltas: ControlInputs) -> float:
+    def yaw_moment(self, state: AircraftState, deltas: ActuatorCommands) -> float:
         """Calculate the yaw moment acting on the aircraft.
 
         Args:
@@ -241,8 +241,8 @@ class AerodynamicModel:
         Cn_vs_beta = self.params.Cn_0 + self.params.Cn_beta * state.beta
         Cn_vs_p = self.params.Cn_p * (0.5 * self.params.b / state.airspeed) * state.p
         Cn_vs_r = self.params.Cn_r * (0.5 * self.params.b / state.airspeed) * state.r
-        Cn_vs_delta_a = self.params.Cn_delta_a * deltas.delta_a
-        Cn_vs_delta_r = self.params.Cn_delta_r * deltas.delta_r
+        Cn_vs_delta_a = self.params.Cn_delta_a * deltas.aileron
+        Cn_vs_delta_r = self.params.Cn_delta_r * deltas.rudder
         fy = (
             0.5
             * state.rho

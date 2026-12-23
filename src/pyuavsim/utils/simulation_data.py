@@ -4,7 +4,7 @@ import time
 from dataclasses import dataclass
 from multiprocessing import Queue
 
-from pyuavsim.aircraft import AircraftState, ControlInputs
+from pyuavsim.aircraft import AircraftState, ActuatorCommands
 from pyuavsim.autopilot import AutopilotStatus
 from pyuavsim.autopilot.mission_control import MissionControl
 
@@ -15,7 +15,7 @@ class SimulationData:
     sim_time: float
     sim_step: int
     uav_state: AircraftState
-    control_deltas: ControlInputs
+    control_deltas: ActuatorCommands
     autopilot_status: AutopilotStatus
     mission_control: MissionControl
 

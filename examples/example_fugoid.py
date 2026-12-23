@@ -4,7 +4,7 @@ import time
 
 import numpy as np
 
-from pyuavsim.aircraft import AircraftDynamics, AircraftState, ControlInputs, load_airframe_parameters_from_yaml
+from pyuavsim.aircraft import AircraftDynamics, AircraftState, ActuatorCommands, load_airframe_parameters_from_yaml
 from pyuavsim.cli import SimConsole
 from pyuavsim.gui import AttitudePositionPanel
 from pyuavsim.utils import wait_animation
@@ -32,7 +32,7 @@ x0 = np.array(
 )
 uav = AircraftDynamics(aerosonde_params, use_quat=True)
 state = AircraftState(x0, use_quat=True)
-control = ControlInputs()
+control = ActuatorCommands()
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=True)
