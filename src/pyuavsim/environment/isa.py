@@ -7,9 +7,7 @@ from pyuavsim.environment.isa_constants import *
 
 
 def _check_altitude(alt: float):
-    """
-    Check if the altitude is within the supported ISA range.
-    """
+    """Check if the altitude is within the supported ISA range."""
     if not (ISA_MIN_ALTITUDE <= alt <= ISA_MAX_ALTITUDE):
         raise ValueError(
             f"Altitude {alt} not supported. "
@@ -18,25 +16,17 @@ def _check_altitude(alt: float):
 
 
 def isa_temperature(alt: float, celsius: bool = False) -> float:
-    """
-    Compute ISA temperature at a given altitude.
+    """Compute ISA temperature at a given altitude.
 
-    Parameters
-    ----------
-    alt : float
-        Altitude above MSL (mean sea level) in meters
-    celsius : bool, optional
-        Return temperature in Celsius, by default False (returns in Kelvin)
+    Args:
+        alt: Altitude above MSL (mean sea level) in meters
+        celsius: Return temperature in Celsius, by default False (returns in Kelvin)
 
-    Returns
-    -------
-    float
+    Returns:
         Temperature in K (or °C if `celsius` is True)
 
-    Raises
-    ------
-    ValueError
-        If altitude is outside the supported range (-6 to 86 km)
+    Raises:
+        ValueError: If altitude is outside the supported range (-6 to 86 km)
     """
     _check_altitude(alt)
 
@@ -80,23 +70,16 @@ def isa_temperature(alt: float, celsius: bool = False) -> float:
 
 
 def isa_pressure(alt: float) -> float:
-    """
-    Compute ISA (International Standard Atmosphere 1976) pressure at a given altitude.
+    """Compute ISA (International Standard Atmosphere 1976) pressure at a given altitude.
 
-    Parameters
-    ----------
-    alt : float, optional
-        Altitude above MSL (mean sea level) in meters
+    Args:
+        alt: Altitude above MSL (mean sea level) in meters
 
-    Returns
-    -------
-    float
+    Returns:
         Pressure in Pa
 
-    Raises
-    ------
-    ValueError
-        If altitude is outside the supported range (-6 to 86 km)
+    Raises:
+        ValueError: If altitude is outside the supported range (-6 to 86 km)
     """
     _check_altitude(alt)
     g0_R = EARTH_GRAVITY_CONSTANT / AIR_GAS_CONSTANT
@@ -159,46 +142,32 @@ def isa_pressure(alt: float) -> float:
 
 
 def isa_density(alt: float) -> float:
-    """
-    Compute ISA (International Standard Atmosphere 1976) density at a given altitude.
+    """Compute ISA (International Standard Atmosphere 1976) density at a given altitude.
 
-    Parameters
-    ----------
-    alt : float, optional
-        Altitude above MSL (mean sea level) in meters
+    Args:
+        alt: Altitude above MSL (mean sea level) in meters
 
-    Returns
-    -------
-    float
+    Returns:
         Density in kg/m^3
 
-    Raises
-    ------
-    ValueError
-        If altitude is outside the supported range (-6 to 86 km)
+    Raises:
+        ValueError: If altitude is outside the supported range (-6 to 86 km)
     """
     _check_altitude(alt)
     return isa_pressure(alt) / (AIR_GAS_CONSTANT * isa_temperature(alt))
 
 
 def isa_soundspeed(alt: float) -> float:
-    """
-    Compute ISA (International Standard Atmosphere 1976) speed of sound at a given altitude.
+    """Compute ISA (International Standard Atmosphere 1976) speed of sound at a given altitude.
 
-    Parameters
-    ----------
-    alt : float, optional
-        Altitude above MSL (mean sea level) in meters
+    Args:
+        alt: Altitude above MSL (mean sea level) in meters
 
-    Returns
-    -------
-    float
+    Returns:
         Speed of sound in m/s
 
-    Raises
-    ------
-    ValueError
-        If altitude is outside the supported range (-6 to 86 km)
+    Raises:
+        ValueError: If altitude is outside the supported range (-6 to 86 km)
     """
     _check_altitude(alt)
     return np.sqrt(AIR_SPECIFIC_HEAT * AIR_GAS_CONSTANT * isa_temperature(alt))

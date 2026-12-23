@@ -20,7 +20,7 @@ from pyuavsim.math.rotation import (
 
 
 def test_rot_matrix_axis():
-    """Rotate x axis around z axis by 90 degrees"""
+    """Rotate x axis around z axis by 90 degrees."""
     axis = np.array([0, 0, 1])  # z axis
     angle = np.pi / 2  # 90 degress
     Rot = rot_matrix_axis(axis, angle)

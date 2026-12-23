@@ -18,13 +18,13 @@ class KalmanFilter:
     where w_k ~ N(0, Q) is process noise and v_k ~ N(0, R) is measurement noise.
 
     Attributes:
-        A (np.ndarray): State transition matrix of shape (n, n).
-        B (np.ndarray): Control input matrix of shape (n, m).
-        H (np.ndarray): Observation (measurement) matrix of shape (p, n).
-        Q (np.ndarray): Process noise covariance matrix of shape (n, n).
-        R (np.ndarray): Measurement noise covariance matrix of shape (p, p).
-        P (np.ndarray): Estimate error covariance matrix of shape (n, n).
-        x (np.ndarray): Current state estimate vector of shape (n, 1).
+        A: State transition matrix of shape (n, n).
+        B: Control input matrix of shape (n, m).
+        H: Observation (measurement) matrix of shape (p, n).
+        Q: Process noise covariance matrix of shape (n, n).
+        R: Measurement noise covariance matrix of shape (p, p).
+        P: Estimate error covariance matrix of shape (n, n).
+        x: Current state estimate vector of shape (n, 1).
     """
 
     def __init__(
@@ -40,15 +40,15 @@ class KalmanFilter:
         """Initialize the Kalman filter.
 
         Args:
-            A (np.ndarray): State transition matrix of shape (n, n).
-            B (np.ndarray): Control input matrix of shape (n, m).
-            H (np.ndarray): Observation (measurement) matrix of shape (p, n).
-            Q (np.ndarray): Process noise covariance matrix of shape (n, n).
-            R (np.ndarray): Measurement noise covariance matrix of shape (p, p).
-            P (np.ndarray): Initial estimate error covariance matrix of shape (n, n).
-                If None, it is initialized to the identity matrix.
-            x0 (np.ndarray | None, optional): Initial state estimate vector of
-                shape (n, 1). If None, it is initialized to a zero vector.
+            A: State transition matrix of shape (n, n).
+            B: Control input matrix of shape (n, m).
+            H: Observation (measurement) matrix of shape (p, n).
+            Q: Process noise covariance matrix of shape (n, n).
+            R: Measurement noise covariance matrix of shape (p, p).
+            P: Initial estimate error covariance matrix of shape (n, n). If None, it is
+                initialized to the identity matrix.
+            x0: Initial state estimate vector of shape (n, 1). If None, it is
+                initialized to a zero vector.
         """
         self.A = A
         self.B = B
@@ -71,10 +71,10 @@ class KalmanFilter:
         (e.g., time-varying matrices, additional process models).
 
         Args:
-            u (np.ndarray): Control input vector of shape (m, 1).
+            u: Control input vector of shape (m, 1).
 
         Returns:
-            np.ndarray: Predicted state estimate vector x_{k|k-1} of shape (n, 1).
+            Predicted state estimate vector x_{k|k-1} of shape (n, 1).
         """
         # State prediction
         self.x = self.A @ self.x + self.B @ u
@@ -105,10 +105,10 @@ class KalmanFilter:
         This base implementation uses the Joseph form.
 
         Args:
-            z (np.ndarray): Measurement vector of shape (p, 1).
+            z: Measurement vector of shape (p, 1).
 
         Returns:
-            np.ndarray: Updated state estimate vector x_{k|k} of shape (n, 1).
+            Updated state estimate vector x_{k|k} of shape (n, 1).
         """
         # Innovation covariance
         S = self.H @ self.P @ self.H.T + self.R

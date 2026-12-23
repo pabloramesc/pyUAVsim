@@ -9,13 +9,10 @@ from pyuavsim.aircraft.control_inputs import ControlInputs
 
 class AerodynamicModel:
     def __init__(self, params: AirframeParameters) -> None:
-        """
-        Initialize the ForcesMoments class.
+        """Initialize the ForcesMoments class.
 
-        Parameters
-        ----------
-        params : AirframeParameters
-            Instance of AirframeParameters containing the aircraft's properties
+        Args:
+            params: Instance of AirframeParameters containing the aircraft's properties
         """
         self.params = params
         self.rho = params.rho
@@ -23,19 +20,13 @@ class AerodynamicModel:
     def calculate_forces_moments(
         self, state: AircraftState, deltas: ControlInputs
     ) -> np.ndarray:
-        """
-        Calcuate aerodynamic forces and moments acting on the aircraft.
+        """Calcuate aerodynamic forces and moments acting on the aircraft.
 
-        Parameters
-        ----------
-        state : AircraftState
-            Current aircraft's state
-        deltas : ControlDeltas
-            Current cotrol deltas
+        Args:
+            state: Current aircraft's state
+            deltas: Current cotrol deltas
 
-        Returns
-        -------
-        ndarray
+        Returns:
             External forces and moments array in body frame: [fx, fy, fx, l, m, n]
         """
         self.rho = state.rho
@@ -65,25 +56,18 @@ class AerodynamicModel:
         return u
 
     def lift_coefficient_vs_alpha(self, alpha: float, model: str = "accurate") -> float:
-        """
-        Calculate the lift coefficient as a function of angle of attack.
+        """Calculate the lift coefficient as a function of angle of attack.
 
-        Parameters
-        ----------
-        alpha : float
-            Angle of attack in rads
-        model : str, optional
-            Model to use for calculation ("accurate" or "linear"), by default "accurate"
+        Args:
+            alpha: Angle of attack in rads
+            model: Model to use for calculation ("accurate" or "linear"), by default
+                "accurate"
 
-        Returns
-        -------
-        float
+        Returns:
             Lift coefficient at the given angle of attack (adimensional)
 
-        Raises
-        ------
-        ValueError
-            If the model parameter is not "accurate" or "linear"
+        Raises:
+            ValueError: If the model parameter is not "accurate" or "linear"
         """
         CL_vs_alpha = 0.0
         if model == "accurate":
@@ -104,19 +88,13 @@ class AerodynamicModel:
         return CL_vs_alpha
 
     def lift_force(self, state: AircraftState, deltas: ControlInputs) -> float:
-        """
-        Calculate the lift force acting on the aircraft.
+        """Calculate the lift force acting on the aircraft.
 
-        Parameters
-        ----------
-        state : AircraftState
-            The current state of the aircraft
-        deltas : ControlSurfaces
-            The current deflections of the aircraft's control surfaces
+        Args:
+            state: The current state of the aircraft
+            deltas: The current deflections of the aircraft's control surfaces
 
-        Returns
-        -------
-        float
+        Returns:
             The lift force acting on the aircraft in newtons (N)
         """
         CL_vs_alpha = self.lift_coefficient_vs_alpha(state.alpha)
@@ -134,25 +112,18 @@ class AerodynamicModel:
     def drag_coefficient_vs_alpha(
         self, alpha: float, model: str = "quadratic"
     ) -> float:
-        """
-        Calculate the drag coefficient as a function of angle of attack
+        """Calculate the drag coefficient as a function of angle of attack
 
-        Parameters
-        ----------
-        alpha : float
-            Angle of attack in rads
-        model : str, optional
-            Model to use for calculation ("quadratic" or "linear"), by default "quadratic"
+        Args:
+            alpha: Angle of attack in rads
+            model: Model to use for calculation ("quadratic" or "linear"), by default
+                "quadratic"
 
-        Returns
-        -------
-        float
+        Returns:
             Drag coefficient at the given angle of attack (adimensional)
 
-        Raises
-        ------
-        ValueError
-            If the model parameter is not "quadratic" or "linear"
+        Raises:
+            ValueError: If the model parameter is not "quadratic" or "linear"
         """
         CD_vs_alpha = 0.0
         if model == "quadratic":
@@ -167,19 +138,13 @@ class AerodynamicModel:
         return CD_vs_alpha
 
     def drag_force(self, state: AircraftState, deltas: ControlInputs) -> float:
-        """
-        Calculate the drag force acting on the aircraft.
+        """Calculate the drag force acting on the aircraft.
 
-        Parameters
-        ----------
-        state : AircraftState
-            The current state of the aircraft
-        deltas : ControlSurfaces
-            The current deflections of the aircraft's control surfaces
+        Args:
+            state: The current state of the aircraft
+            deltas: The current deflections of the aircraft's control surfaces
 
-        Returns
-        -------
-        float
+        Returns:
             The drag force acting on the aircraft in newtons (N)
         """
         CD_vs_alpha = self.drag_coefficient_vs_alpha(state.alpha)
@@ -195,19 +160,13 @@ class AerodynamicModel:
         return F_drag
 
     def pitch_moment(self, state: AircraftState, deltas: ControlInputs) -> float:
-        """
-        Calculate the pitching moment acting on the aircraft.
+        """Calculate the pitching moment acting on the aircraft.
 
-        Parameters
-        ----------
-        state : AircraftState
-             The current state of the aircraft
-        deltas : ControlSurfaces
-            The current deflections of the aircraft's control surfaces
+        Args:
+            state: The current state of the aircraft
+            deltas: The current deflections of the aircraft's control surfaces
 
-        Returns
-        -------
-        float
+        Returns:
             The pitching moment acting on the aircraft in newton-meters (Nm)
         """
         Cm_vs_alpha = self.params.Cm_0 + self.params.Cm_alpha * state.alpha
@@ -224,19 +183,13 @@ class AerodynamicModel:
         return m
 
     def lateral_force(self, state: AircraftState, deltas: ControlInputs) -> float:
-        """
-        Calculate the lateral force acting on the aircraft.
+        """Calculate the lateral force acting on the aircraft.
 
-        Parameters
-        ----------
-        state : AircraftState
-             The current state of the aircraft
-        deltas : ControlSurfaces
-            The current deflections of the aircraft's control surfaces
+        Args:
+            state: The current state of the aircraft
+            deltas: The current deflections of the aircraft's control surfaces
 
-        Returns
-        -------
-        float
+        Returns:
             The lateral force acting on the aircraft in newtons (N)
         """
         CY_vs_beta = self.params.CY_0 + self.params.CY_beta * state.beta
@@ -254,19 +207,13 @@ class AerodynamicModel:
         return fy
 
     def roll_moment(self, state: AircraftState, deltas: ControlInputs) -> float:
-        """
-        Calculate the roll moment acting on the aircraft.
+        """Calculate the roll moment acting on the aircraft.
 
-        Parameters
-        ----------
-        state : AircraftState
-             The current state of the aircraft
-        deltas : ControlSurfaces
-            The current deflections of the aircraft's control surfaces
+        Args:
+            state: The current state of the aircraft
+            deltas: The current deflections of the aircraft's control surfaces
 
-        Returns
-        -------
-        float
+        Returns:
             The roll moment acting on the aircraft in newton-meters (Nm)
         """
         Cl_vs_beta = self.params.Cl_0 + self.params.Cl_beta * state.beta
@@ -287,16 +234,11 @@ class AerodynamicModel:
     def yaw_moment(self, state: AircraftState, deltas: ControlInputs) -> float:
         """Calculate the yaw moment acting on the aircraft.
 
-        Parameters
-        ----------
-        state : AircraftState
-             The current state of the aircraft
-        deltas : ControlSurfaces
-            The current deflections of the aircraft's control surfaces
+        Args:
+            state: The current state of the aircraft
+            deltas: The current deflections of the aircraft's control surfaces
 
-        Returns
-        -------
-        float
+        Returns:
             The yaw moment acting on the aircraft in newton-meters (Nm)
         """
         Cn_vs_beta = self.params.Cn_0 + self.params.Cn_beta * state.beta

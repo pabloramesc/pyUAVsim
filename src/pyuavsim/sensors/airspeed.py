@@ -10,19 +10,13 @@ from pyuavsim.sensors.signal import saturate
 
 @dataclass
 class AirspeedParams(SensorParams):
-    """
-    Differential pressure sensor (airspeed) configuration handler, children of `SensorParams`
+    """Differential pressure sensor (airspeed) configuration handler, children of `SensorParams`
 
-    Attributes
-    ----------
-    min_value : float, optional
-        The minimum measurable differential pressure in kPa, by default 0.0
-    max_value : float, optional
-        The maximum measurable differential pressure in kPa, by default 4.0
-    bias : float, optional
-        The constant bias in kPa, by default 0.020
-    deviation : float, optional
-        The standard deviation in kPa, by default 0.002
+    Attributes:
+        min_value: The minimum measurable differential pressure in kPa, by default 0.0
+        max_value: The maximum measurable differential pressure in kPa, by default 4.0
+        bias: The constant bias in kPa, by default 0.020
+        deviation: The standard deviation in kPa, by default 0.002
     """
 
     sample_rate: float = 10.0  # Hz

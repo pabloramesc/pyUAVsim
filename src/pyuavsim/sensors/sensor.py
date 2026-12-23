@@ -13,16 +13,11 @@ from pyuavsim.sensors.sensor_reading import SensorReading
 
 @dataclass
 class SensorParams(ABC):
-    """
-    General sensor configuration handler
+    """General sensor configuration handler
 
-    Attributes
-    ----------
-    sample_rate : float
-        Sensor sampling rate in Hz
-
-    reading_delay : float
-        Sensor processing delay between sampling and reading available
+    Attributes:
+        sample_rate: Sensor sampling rate in Hz
+        reading_delay: Sensor processing delay between sampling and reading available
     """
 
     sample_rate: float
@@ -39,16 +34,11 @@ class Sensor(ABC):
     ) -> None:
         """General sensor class initialization.
 
-        Parameters
-        ----------
-        params : SensorParams
-            Parameters of the sensor
-        name : str, optional
-            Name of the sensor, by default None
-        reading_names : list[str], optional
-            Names of each reading provided by the sensor, by default None
-        reading_units : list[str], optional
-            Units of each reading provided by the sensor, by default None
+        Args:
+            params: Parameters of the sensor
+            name: Name of the sensor, by default None
+            reading_names: Names of each reading provided by the sensor, by default None
+            reading_units: Units of each reading provided by the sensor, by default None
         """
         if not isfinite(params.sample_rate) or params.sample_rate <= 0.0:
             raise ValueError("Sensor sample rate must be finite and positive.")

@@ -12,15 +12,12 @@ class LineFollowerPlotter(BasePlotter):
     """Class for plotting the course field of a LineFollower."""
 
     def __init__(self, line_follower: LineFollower, ax: plt.Axes = None) -> None:
-        """
-        Initialize the LineFollowerPlotter with a LineFollower instance.
+        """Initialize the LineFollowerPlotter with a LineFollower instance.
 
-        Parameters
-        ----------
-        line_follower : LineFollower
-            The LineFollower instance for which the course field will be plotted.
-        ax : plt.Axes, optional
-            _description_, by default None
+        Args:
+            line_follower: The LineFollower instance for which the course field will be
+                plotted.
+            ax: _description_, by default None
         """
         super().__init__(ax, is_3d=False)
 
@@ -32,15 +29,12 @@ class LineFollowerPlotter(BasePlotter):
         self.ax.set_aspect("equal")
 
     def plot_course_field(self, density: int = 20, distance: float = 100.0) -> None:
-        """
-        Plot the course field for line following.
+        """Plot the course field for line following.
 
-        Parameters
-        ----------
-        density : int, optional
-            The density of the grid for plotting (default is 20).
-        distance : float, optional
-            The distance range from the path origin for plotting (default is 100.0).
+        Args:
+            density: The density of the grid for plotting (default is 20).
+            distance: The distance range from the path origin for plotting (default is
+                100.0).
         """
         # Extract initial position and direction
         pn0, pe0, _ = self.line_follower.path_origin
@@ -77,15 +71,12 @@ class OrbitFollowerPlotter(BasePlotter):
     """Class for plotting the course field of an OrbitFollower."""
 
     def __init__(self, orbit_follower: OrbitFollower, ax: plt.Axes = None) -> None:
-        """
-        Initialize the OrbitFollowerPlotter with an OrbitFollower instance.
+        """Initialize the OrbitFollowerPlotter with an OrbitFollower instance.
 
-        Parameters
-        ----------
-        orbit_follower : OrbitFollower
-            The OrbitFollower instance for which the course field will be plotted.
-        ax : plt.Axes, optional
-            _description_, by default None
+        Args:
+            orbit_follower: The OrbitFollower instance for which the course field will
+                be plotted.
+            ax: _description_, by default None
         """
         super().__init__(ax, is_3d=False)
 
@@ -97,13 +88,10 @@ class OrbitFollowerPlotter(BasePlotter):
         self.ax.set_aspect("equal")
 
     def plot_course_field(self, density: int = 20) -> None:
-        """
-        Plot the course field for orbit following.
+        """Plot the course field for orbit following.
 
-        Parameters
-        ----------
-        density : int, optional
-            The density of the grid for plotting (default is 20).
+        Args:
+            density: The density of the grid for plotting (default is 20).
         """
         # Extract orbit center and radius
         cn, ce, _ = self.orbit_follower.orbit_center

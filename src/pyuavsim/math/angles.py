@@ -1,5 +1,4 @@
-"""
-Utility functions for angle manipulations in radians.
+"""Utility functions for angle manipulations in radians.
 
 These functions handle both single float values and NumPy arrays.
 """
@@ -18,11 +17,10 @@ def wrap_angle_pi(angle: NDArray[np.floating]) -> NDArray[np.floating]: ...
 
 
 def wrap_angle_pi(angle: FloatOrArray) -> FloatOrArray:
-    """
-    Wrap angle(s) to the range [-pi, pi).
+    """Wrap angle(s) to the range [-pi, pi).
 
     Args:
-        angle (float or array): Angle(s) in radians.
+        angle: Angle(s) in radians.
 
     Returns:
         Wrapped angle(s) in radians [-pi, pi).
@@ -39,11 +37,10 @@ def wrap_angle_2pi(angle: NDArray[np.floating]) -> NDArray[np.floating]: ...
 
 
 def wrap_angle_2pi(angle: FloatOrArray) -> FloatOrArray:
-    """
-    Wrap angle(s) to the range (0, 2*pi].
+    """Wrap angle(s) to the range (0, 2*pi].
 
     Args:
-        angle (float or array): Angle(s) in radians.
+        angle: Angle(s) in radians.
 
     Returns:
         Wrapped angle(s) in radians (0, 2*pi].
@@ -63,13 +60,11 @@ def diff_angle_pi(
 
 
 def diff_angle_pi(angle1: FloatOrArray, angle2: FloatOrArray) -> FloatOrArray:
-    """
-    Calculate the difference between two angles (or arrays of angles)
-    ensuring the result is in the range [-pi, pi).
+    """Calculate angle or array differences in the range [-pi, pi).
 
     Args:
-        angle1 (float or array): First angle(s) in radians.
-        angle2 (float or array): Second angle(s) in radians.
+        angle1: First angle(s) in radians.
+        angle2: Second angle(s) in radians.
 
     Returns:
         The difference between angle1 and angle2 in radians [-pi, pi).
@@ -92,13 +87,11 @@ def wrap_angle(
 
 
 def wrap_angle(angle1: FloatOrArray, angle2: FloatOrArray) -> FloatOrArray:
-    """
-    Wrap angle1 so that difference between angle1 and angle2
-    is in the range [-pi, pi].
+    """Wrap angle1 so its difference from angle2 is in [-pi, pi].
 
     Args:
-        angle1 (float or array): Angle(s) in radians to be wrapped.
-        angle2 (float or array): Reference angle(s) in radians.
+        angle1: Angle(s) in radians to be wrapped.
+        angle2: Reference angle(s) in radians.
 
     Returns:
         Wrapped angle1 in radians so that difference with angle2 is in [-pi, pi].

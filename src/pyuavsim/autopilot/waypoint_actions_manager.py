@@ -18,42 +18,34 @@ ACTIONS_MANAGER_STATUS = ["wait", "run", "done", "fail"]
 
 
 class WaypointActionsManager:
-    """
-    Manages the execution of actions associated with waypoints, such as orbits or changes in airspeed.
+    """Manage waypoint actions such as orbits and airspeed changes.
 
-    Attributes
-    ----------
-    route_manager : RouteManager
-        The object managing the waypoints and the UAV route.
-    flight_cmd : FlightCommand
-        Object that contains flight control commands such as airspeed or attitude.
-    path_cmd : PathNavCommand
-        The path command that stores the current navigation command, e.g., path type and parameters.
-    status : str
-        The current status of the waypoint actions manager, one of ["wait", "run", "done", "fail"].
-    active_action_code : str
-        The code of the currently active action.
-    active_action_status : str or None
-        A string representing the current status of the active action, or None if no action is active.
+    Attributes:
+        route_manager: The object managing the waypoints and the UAV route.
+        flight_cmd: Object that contains flight control commands such as airspeed or
+            attitude.
+        path_cmd: The path command that stores the current navigation command, e.g.,
+            path type and parameters.
+        status: The current status of the waypoint actions manager, one of ["wait",
+            "run", "done", "fail"].
+        active_action_code: The code of the currently active action.
+        active_action_status: A string representing the current status of the active
+            action, or None if no action is active.
 
-    Methods
-    -------
-    reset():
-        Resets the waypoint actions manager to its initial state.
-    update(pos_ned, dt):
-        Updates the current action based on the UAV's position and elapsed time.
+    Methods:
+        reset(): Resets the waypoint actions manager to its initial state.
+        update(pos_ned, dt): Updates the current action based on the UAV's position and
+            elapsed time.
     """
 
     def __init__(self, route_manager: RouteManager, flight_cmd: FlightCommand) -> None:
-        """
-        Initializes the WaypointActionsManager with the route manager and flight command.
+        """Initializes the WaypointActionsManager with the route manager and flight command.
 
-        Parameters
-        ----------
-        route_manager : RouteManager
-            The object responsible for managing waypoints and route logic.
-        flight_cmd : FlightCommand
-            The object managing flight control, such as airspeed, heading, and altitude commands.
+        Args:
+            route_manager: The object responsible for managing waypoints and route
+                logic.
+            flight_cmd: The object managing flight control, such as airspeed, heading,
+                and altitude commands.
         """
         self.route_manager = route_manager
         self.flight_cmd = flight_cmd
@@ -63,28 +55,21 @@ class WaypointActionsManager:
         self.active_action_status: str = None
 
     def reset(self) -> None:
-        """
-        Resets the waypoint actions manager to its default state.
-        """
+        """Resets the waypoint actions manager to its default state."""
         self.path_cmd = PathNavCommand()
         self.status = "wait"
         self.active_action_code = "none"
         self.active_action_status = None
 
     def update(self, pos_ned: np.ndarray, dt: float) -> PathNavCommand:
-        """
-        Updates the active waypoint action based on the current UAV position and time step.
+        """Updates the active waypoint action based on the current UAV position and time step.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            The current position of the UAV in NED (North-East-Down) coordinates.
-        dt : float
-            The time step in seconds.
+        Args:
+            pos_ned: The current position of the UAV in NED (North-East-Down)
+                coordinates.
+            dt: The time step in seconds.
 
-        Returns
-        -------
-        PathNavCommand
+        Returns:
             The updated path command for navigation.
         """
         if self.status not in ACTIONS_MANAGER_STATUS:

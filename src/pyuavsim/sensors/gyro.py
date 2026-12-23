@@ -10,22 +10,16 @@ from pyuavsim.sensors.signal import digitalize, saturate
 
 @dataclass
 class GyroParams(SensorParams):
-    """
-    Tri-axial gyroscope configuration handler, children of `SensorParams`
+    """Tri-axial gyroscope configuration handler, children of `SensorParams`
 
-    Attributes
-    ----------
-    full_scale : float, optional
-        The gyroscope measurement range as (-full_scale, full_scale) in deg/s, by default 16.0
-
-    resolution : int, optional
-        The resolution of the gyroscope ADC in bits, by default 16
-
-    noise_density : float, optional
-        The gyroscope white noise parameter in deg/s/sqrt(Hz), by default 0.0
-
-    offset : numpy.ndarray, optional
-        3 size array with gyroscope's constant bias for each axis in deg/s, by default np.zeros(3)
+    Attributes:
+        full_scale: The gyroscope measurement range as (-full_scale, full_scale) in
+            deg/s, by default 16.0
+        resolution: The resolution of the gyroscope ADC in bits, by default 16
+        noise_density: The gyroscope white noise parameter in deg/s/sqrt(Hz), by default
+            0.0
+        offset: 3 size array with gyroscope's constant bias for each axis in deg/s, by
+            default np.zeros(3)
     """
 
     sample_rate: float = 80.0  # Hz

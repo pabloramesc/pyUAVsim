@@ -7,18 +7,14 @@ from pyuavsim.gui.panel_components import Plot
 
 
 class TimeSeriesPlot(Plot):
-    """
-    A class for creating and managing time series plots.
+    """A class for creating and managing time series plots.
 
     This class extends the Plot class and provides functionality for plotting
     multiple time series on the same axes.
 
-    Attributes
-    ----------
-    lines : list of matplotlib.lines.Line2D
-        A list of line objects representing each variable in the plot.
-    labels : list of str
-        Labels for each variable plotted.
+    Attributes:
+        lines: A list of line objects representing each variable in the plot.
+        labels: Labels for each variable plotted.
     """
 
     def __init__(
@@ -31,25 +27,17 @@ class TimeSeriesPlot(Plot):
         ylabel: str = "",
         labels: list[str] = None,
     ) -> None:
-        """
-        Initializes the TimeSeriesPlot component.
+        """Initializes the TimeSeriesPlot component.
 
-        Parameters
-        ----------
-        fig : plt.Figure
-            The matplotlib figure object to which this plot belongs.
-        pos : int, optional
-            The position of the subplot within the figure, by default 111.
-        nvars : int, optional
-            The number of variables to be plotted, by default 1.
-        title : str, optional
-            The title of the plot, by default "".
-        xlabel : str, optional
-            The label for the x-axis, by default "".
-        ylabel : str, optional
-            The label for the y-axis, by default "".
-        labels : list of str, optional
-            A list of labels for each variable. If None, default labels will be used, by default None.
+        Args:
+            fig: The matplotlib figure object to which this plot belongs.
+            pos: The position of the subplot within the figure, by default 111.
+            nvars: The number of variables to be plotted, by default 1.
+            title: The title of the plot, by default "".
+            xlabel: The label for the x-axis, by default "".
+            ylabel: The label for the y-axis, by default "".
+            labels: A list of labels for each variable. If None, default labels will be
+                used, by default None.
         """
         super().__init__(fig, pos, False, nvars)
 
@@ -71,8 +59,7 @@ class TimeSeriesPlot(Plot):
         self.setup_blit(self.lines)
 
     def update_plot(self) -> None:
-        """
-        Updates the plot with the latest logged data.
+        """Updates the plot with the latest logged data.
 
         The method retrieves the logged data from the DataLogger and updates
         the lines in the plot, adjusting the axes to fit the new data.

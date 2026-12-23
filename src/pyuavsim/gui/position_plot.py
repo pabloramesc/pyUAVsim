@@ -8,28 +8,19 @@ from pyuavsim.math.rotation import ned2xyz
 
 
 class PositionPlot(Plot):
-    """
-    A class to create and manage a plot for visualizing position data 
-    in the North-East-Down (NED) coordinate frame.
+    """Plot position data in the North-East-Down (NED) coordinate frame.
 
-    Attributes
-    ----------
-    line : matplotlib.lines.Line2D
-        The line object representing the position in the plot.
+    Attributes:
+        line: The line object representing the position in the plot.
     """
 
     def __init__(self, fig: plt.Figure, pos: int = 111, is_3d: bool = False) -> None:
-        """
-        Initializes the PositionPlot component.
+        """Initializes the PositionPlot component.
 
-        Parameters
-        ----------
-        fig : plt.Figure
-            The matplotlib figure object to which this plot belongs.
-        pos : int, optional
-            The position of the subplot within the figure, by default 111.
-        is_3d : bool, optional
-            Whether the subplot is 3D, by default False.
+        Args:
+            fig: The matplotlib figure object to which this plot belongs.
+            pos: The position of the subplot within the figure, by default 111.
+            is_3d: Whether the subplot is 3D, by default False.
         """
         super().__init__(fig, pos, is_3d, nvars=3)
                 
@@ -49,8 +40,7 @@ class PositionPlot(Plot):
         self.setup_blit([self.line])
 
     def update_plot(self, render: bool = True) -> None:
-        """
-        Updates the plot with the latest position data from the logger.
+        """Updates the plot with the latest position data from the logger.
 
         The method fetches the position data from the logger and updates
         the line object in the plot. It also adjusts the axis limits to fit

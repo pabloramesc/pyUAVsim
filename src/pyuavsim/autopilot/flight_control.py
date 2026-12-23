@@ -12,21 +12,14 @@ from pyuavsim.math.angles import diff_angle_pi
 
 @dataclass
 class FlightCommand:
-    """
-    Data structure for holding flight control commands.
+    """Data structure for holding flight control commands.
 
-    Attributes
-    ----------
-    roll : float
-        The target roll angle for the vehicle.
-    pitch : float
-        The target pitch angle for the vehicle.
-    course : float
-        The target course angle for the vehicle.
-    altitude : float
-        The target altitude for the vehicle.
-    airspeed : float
-        The target airspeed for the vehicle.
+    Attributes:
+        roll: The target roll angle for the vehicle.
+        pitch: The target pitch angle for the vehicle.
+        course: The target course angle for the vehicle.
+        altitude: The target altitude for the vehicle.
+        airspeed: The target airspeed for the vehicle.
     """
 
     roll: float = None
@@ -46,13 +39,11 @@ class FlightCommand:
 class FlightControl:
 
     def __init__(self, config: AutopilotConfig) -> None:
-        """
-        Initialize the FlightControl with the given autopilot configuration.
+        """Initialize the FlightControl with the given autopilot configuration.
 
-        Parameters
-        ----------
-        config : AutopilotConfig
-            Configuration object containing the autopilot settings and control parameters.
+        Args:
+            config: Configuration object containing the autopilot settings and control
+                parameters.
         """
         self.config = config
 
@@ -120,21 +111,14 @@ class FlightControl:
         self.xi_damper = 0.0
 
     def roll_hold_with_aileron(self, roll_ref: float, roll: float, p: float) -> float:
-        """
-        Compute the aileron deflection needed to hold the desired roll angle.
+        """Compute the aileron deflection needed to hold the desired roll angle.
 
-        Parameters
-        ----------
-        roll_ref : float
-            Desired roll angle (rad).
-        roll : float
-            Current roll angle (rad).
-        p : float
-            Current x-axis roll rate (rad/s).
+        Args:
+            roll_ref: Desired roll angle (rad).
+            roll: Current roll angle (rad).
+            p: Current x-axis roll rate (rad/s).
 
-        Returns
-        -------
-        float
+        Returns:
             The computed aileron deflection (rad), clipped to the allowed range.
         """
         delta_a = (
@@ -146,21 +130,14 @@ class FlightControl:
     def pitch_hold_with_elevator(
         self, pitch_ref: float, pitch: float, q: float
     ) -> float:
-        """
-        Compute the elevator deflection needed to hold the desired pitch angle.
+        """Compute the elevator deflection needed to hold the desired pitch angle.
 
-        Parameters
-        ----------
-        pitch_ref : float
-            Desired pitch angle (rad).
-        pitch : float
-            Current pitch angle (rad).
-        q : float
-            Current y-axis pitch rate (rad/s).
+        Args:
+            pitch_ref: Desired pitch angle (rad).
+            pitch: Current pitch angle (rad).
+            q: Current y-axis pitch rate (rad/s).
 
-        Returns
-        -------
-        float
+        Returns:
             The computed elevator deflection (rad), clipped to the allowed range.
         """
         delta_e = (
@@ -172,21 +149,14 @@ class FlightControl:
     def course_hold_with_roll(
         self, course_ref: float, course: float, dt: float
     ) -> float:
-        """
-        Compute the roll angle needed to maintain the desired course.
+        """Compute the roll angle needed to maintain the desired course.
 
-        Parameters
-        ----------
-        course_ref : float
-            Desired course angle (rad).
-        course : float
-            Current course angle (rad).
-        dt : float
-            Time step (s).
+        Args:
+            course_ref: Desired course angle (rad).
+            course: Current course angle (rad).
+            dt: Time step (s).
 
-        Returns
-        -------
-        float
+        Returns:
             The computed roll angle (rad).
         """
         course_error = diff_angle_pi(course_ref, course)
@@ -194,19 +164,13 @@ class FlightControl:
         return roll_ref
 
     def sideslip_hold_with_rudder(self, beta: float, dt: float) -> float:
-        """
-        Compute the rudder deflection needed to correct the sideslip angle.
+        """Compute the rudder deflection needed to correct the sideslip angle.
 
-        Parameters
-        ----------
-        beta : float
-            Current sideslip angle (rad).
-        dt : float
-            Time step (s).
+        Args:
+            beta: Current sideslip angle (rad).
+            dt: Time step (s).
 
-        Returns
-        -------
-        float
+        Returns:
             The computed rudder deflection (rad).
         """
         beta_error = 0.0 - beta
@@ -214,19 +178,13 @@ class FlightControl:
         return delta_r
 
     def yaw_damper_with_rudder(self, r: float, dt: float) -> float:
-        """
-        Compute the rudder deflection needed for yaw damping.
+        """Compute the rudder deflection needed for yaw damping.
 
-        Parameters
-        ----------
-        r : float
-            Current z-axis yaw rate (rad/s).
-        dt : float
-            Time step (s).
+        Args:
+            r: Current z-axis yaw rate (rad/s).
+            dt: Time step (s).
 
-        Returns
-        -------
-        float
+        Returns:
             The computed rudder deflection (rad).
         """
         Ts = self.config.Ts_damper or 5.0 * dt
@@ -239,23 +197,15 @@ class FlightControl:
     def turn_coordination_with_rudder(
         self, yaw_rate: float, Vg: float, roll: float, dt: float
     ) -> float:
-        """
-        Compute rudder deflection for coordinated turns.
+        """Compute rudder deflection for coordinated turns.
 
-        Parameters
-        ----------
-        yaw_rate : float
-            Current body yaw rate (rad/s).
-        Vg : float
-            Ground speed (m/s).
-        roll : float
-            Current roll angle (rad).
-        dt : float
-            Time step (s).
+        Args:
+            yaw_rate: Current body yaw rate (rad/s).
+            Vg: Ground speed (m/s).
+            roll: Current roll angle (rad).
+            dt: Time step (s).
 
-        Returns
-        -------
-        float
+        Returns:
             The computed rudder deflection (rad) for turn coordination.
         """
         yaw_rate_ref = g * roll / Vg if Vg > 0.0 else 0.0
@@ -264,21 +214,14 @@ class FlightControl:
         return -delta_r  # rudder positive deflection for left turn
 
     def altitude_hold_with_pitch(self, h_ref: float, h: float, dt: float) -> float:
-        """
-        Compute the pitch angle needed to maintain the desired altitude.
+        """Compute the pitch angle needed to maintain the desired altitude.
 
-        Parameters
-        ----------
-        h_ref : float
-            Desired altitude (m).
-        h : float
-            Current altitude (m).
-        dt : float
-            Time step (s).
+        Args:
+            h_ref: Desired altitude (m).
+            h: Current altitude (m).
+            dt: Time step (s).
 
-        Returns
-        -------
-        float
+        Returns:
             The computed pitch angle (rad).
         """
         altitude_error = h_ref - h
@@ -288,23 +231,16 @@ class FlightControl:
     def airspeed_hold_with_throttle(
         self, Va_ref: float, Va: float, dt: float, delta_t_trim: float = 0.0
     ) -> float:
-        """
-        Compute the throttle setting needed to maintain the desired airspeed.
+        """Compute the throttle setting needed to maintain the desired airspeed.
 
-        Parameters
-        ----------
-        Va_ref : float
-            Desired airspeed (m/s).
-        Va : float
-            Current airspeed (m/s).
-        dt : float
-            Time step (s).
-        delta_t_trim : float, optional
-            Trimmed throttle setting to adjust the output (default is 0.0).
+        Args:
+            Va_ref: Desired airspeed (m/s).
+            Va: Current airspeed (m/s).
+            dt: Time step (s).
+            delta_t_trim: Trimmed throttle setting to adjust the output (default is
+                0.0).
 
-        Returns
-        -------
-        float
+        Returns:
             The computed throttle setting (percentage), clipped to the allowed range.
         """
         Va_error = Va_ref - Va
@@ -315,21 +251,14 @@ class FlightControl:
         return delta_t
 
     def airspeed_hold_with_pitch(self, Va_ref: float, Va: float, dt: float) -> float:
-        """
-        Compute the pitch angle needed to maintain the desired airspeed.
+        """Compute the pitch angle needed to maintain the desired airspeed.
 
-        Parameters
-        ----------
-        Va_ref : float
-            Desired airspeed (m/s).
-        Va : float
-            Current airspeed (m/s).
-        dt : float
-            Time step (s).
+        Args:
+            Va_ref: Desired airspeed (m/s).
+            Va: Current airspeed (m/s).
+            dt: Time step (s).
 
-        Returns
-        -------
-        float
+        Returns:
             The computed pitch angle (rad).
         """
         Va_error = Va_ref - Va

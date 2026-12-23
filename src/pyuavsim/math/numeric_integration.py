@@ -3,46 +3,30 @@
 import numpy as np
 
 def euler(f: callable, t: float, y: np.ndarray, dt: float) -> np.ndarray:
-    """
-    Performs a single step of the Euler method.
+    """Performs a single step of the Euler method.
 
-    Parameters
-    ----------
-    f : callable
-        The function that defines the ODE: dy/dt = f(t, y).
-    t : float
-        Current time.
-    y : float or np.ndarray
-        Current value of the dependent variable.
-    dt : float
-        Time step.
+    Args:
+        f: The function that defines the ODE: dy/dt = f(t, y).
+        t: Current time.
+        y: Current value of the dependent variable.
+        dt: Time step.
 
-    Returns
-    -------
-    float or np.ndarray
+    Returns:
         Incremental change (dy) after time step dt.
     """
     dy = f(t, y) * dt
     return dy
 
 def rk4(f: callable, t: float, y: np.ndarray, dt: float) -> np.ndarray:
-    """
-    Performs a single step of the 4th order Runge-Kutta (RK4) method.
+    """Performs a single step of the 4th order Runge-Kutta (RK4) method.
 
-    Parameters
-    ----------
-    f : callable
-        The function that defines the ODE: dy/dt = f(t, y).
-    t : float
-        Current time.
-    y : float or np.ndarray
-        Current value of the dependent variable.
-    dt : float
-        Time step.
+    Args:
+        f: The function that defines the ODE: dy/dt = f(t, y).
+        t: Current time.
+        y: Current value of the dependent variable.
+        dt: Time step.
 
-    Returns
-    -------
-    float or np.ndarray
+    Returns:
         Incremental change (dy) after time step dt.
     """
     k1 = dt * f(t, y)
@@ -54,23 +38,15 @@ def rk4(f: callable, t: float, y: np.ndarray, dt: float) -> np.ndarray:
 
 
 def crank_nicolson(f: callable, t: float, y: np.ndarray, dt: float) -> np.ndarray:
-    """
-    Performs a single step of the Crank-Nicolson method.
+    """Performs a single step of the Crank-Nicolson method.
 
-    Parameters
-    ----------
-    f : callable
-        The function that defines the ODE: dy/dt = f(t, y).
-    t : float
-        Current time.
-    y : float or np.ndarray
-        Current value of the dependent variable.
-    dt : float
-        Time step.
+    Args:
+        f: The function that defines the ODE: dy/dt = f(t, y).
+        t: Current time.
+        y: Current value of the dependent variable.
+        dt: Time step.
 
-    Returns
-    -------
-    float or np.ndarray
+    Returns:
         Incremental change (dy) after time step dt.
     """
     # Predictor step (Euler method)

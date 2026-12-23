@@ -13,22 +13,16 @@ from pyuavsim.sensors.signal import digitalize, saturate
 
 @dataclass
 class AccelParams(SensorParams):
-    """
-    Tri-axial accelerometer configuration handler, children of `SensorParams`
+    """Tri-axial accelerometer configuration handler, children of `SensorParams`
 
-    Attributes
-    ----------
-    full_scale : float, optional
-        The accelerometer measurement range as (-full_scale, full_scale) in g, by default 16.0
-
-    resolution : int, optional
-        The resolution of the accelerometer ADC in bits, by default 16
-
-    noise_density : float, optional
-        The accelerometer white noise parameter in g/sqrt(Hz), by default 0.0
-
-    offset : numpy.ndarray, optional
-        3 size array with accelerometer's constant bias for each axis in g, by default np.zeros(3)
+    Attributes:
+        full_scale: The accelerometer measurement range as (-full_scale, full_scale) in
+            g, by default 16.0
+        resolution: The resolution of the accelerometer ADC in bits, by default 16
+        noise_density: The accelerometer white noise parameter in g/sqrt(Hz), by default
+            0.0
+        offset: 3 size array with accelerometer's constant bias for each axis in g, by
+            default np.zeros(3)
     """
 
     sample_rate: float = 100.0  # Hz

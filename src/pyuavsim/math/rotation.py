@@ -5,20 +5,14 @@ from numpy import sin, cos
 
 
 def rot_matrix_axis(axis: np.ndarray = np.zeros(3), t: float = 0.0) -> np.ndarray:
-    """
-    Compute transformation matrix for rotation around an axis.
+    """Compute transformation matrix for rotation around an axis.
 
-    Parameters
-    ----------
-    axis : np.ndarray, optional
-        3-size array with rotation axis components (ux, uy, uz),
-        by defaultnp.zeros(3)
-    t : float, optional
-        rotation angle in rad, by default 0.0
+    Args:
+        axis: 3-size array with rotation axis components (ux, uy, uz), by
+            defaultnp.zeros(3)
+        t: rotation angle in rad, by default 0.0
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         3x3 transformation matrix
     """
     ux, uy, uz = axis / np.linalg.norm(axis)
@@ -45,20 +39,13 @@ def rot_matrix_axis(axis: np.ndarray = np.zeros(3), t: float = 0.0) -> np.ndarra
 
 
 def rot_matrix_zyx(euler: np.ndarray = np.zeros(3)) -> np.ndarray:
-    """
-    Compute transformation matrix from vehicle frame to body frame (R^b_v)
-    with the aircraft attitude expressed as euler angles using the Z-Y-X
-    rotation sequence.
+    """Compute the vehicle-to-body rotation matrix using ZYX Euler angles.
 
-    Parameters
-    ----------
-    euler : np.ndarray, optional
-        3-size array with euler angles [roll, pitch, yaw] in rad,
-        by default np.zeros(3)
+    Args:
+        euler: 3-size array with euler angles [roll, pitch, yaw] in rad, by default
+            np.zeros(3)
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         3x3 transformation matrix
     """
     r = euler[0]
@@ -84,19 +71,13 @@ def rot_matrix_zyx(euler: np.ndarray = np.zeros(3)) -> np.ndarray:
 
 
 def rot_matrix_quat(quat: np.ndarray = np.array([1, 0, 0, 0])) -> np.ndarray:
-    """
-    Compute transformation matrix from vehicle frame to body frame (R^b_v)
-    with the aircraft attitude expressed as quaternions.
+    """Compute the vehicle-to-body rotation matrix using quaternions.
 
-    Parameters
-    ----------
-    quat : np.ndarray, optional
-        4-size array with aircraft's orientation quaternions [q0, q1, q2, q3],
-        by default np.array([1, 0, 0, 0])
+    Args:
+        quat: 4-size array with aircraft's orientation quaternions [q0, q1, q2, q3], by
+            default np.array([1, 0, 0, 0])
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         3x3 transformation matrix
     """
     q0 = quat[0]
@@ -119,16 +100,11 @@ def rot_matrix_quat(quat: np.ndarray = np.array([1, 0, 0, 0])) -> np.ndarray:
 def rot_matrix_wind(alpha: float, beta: float) -> np.ndarray:
     """Compute transformation matrix from wind frame to body frame (R^b_w).
 
-    Parameters
-    ----------
-    alpha : float
-        angle of attack in rads
-    beta : float
-        side-slip angle in rads
+    Args:
+        alpha: angle of attack in rads
+        beta: side-slip angle in rads
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         3x3 transformation matrix
     """
     sa = np.sin(alpha)
@@ -155,19 +131,13 @@ def rotate(
 ) -> np.ndarray:
     """Rotate a point around an origin using a given rotation matrix.
 
-    Parameters
-    ----------
-    R : np.ndarray, optional
-        3x3 rotation matrix, by default np.eye(3)
-    origin : np.ndarray, optional
-        3-element array representing the origin, by default np.zeros(3)
-    point : np.ndarray, optional
-        3-element array representing the point to be rotated,
-        by default np.zeros(3)
+    Args:
+        R: 3x3 rotation matrix, by default np.eye(3)
+        origin: 3-element array representing the origin, by default np.zeros(3)
+        point: 3-element array representing the point to be rotated, by default
+            np.zeros(3)
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         3-element array representing the rotated point.
     """
     return origin + np.dot(R.T, (point - origin))
@@ -180,18 +150,12 @@ def rotate_points(
 ) -> np.ndarray:
     """Rotate multiple points around an origin using a given rotation matrix.
 
-    Parameters
-    ----------
-    R : np.ndarray, optional
-        3x3 rotation matrix, by default np.eye(3)
-    origin : np.ndarray, optional
-        3-element array representing the origin, by default np.zeros(3)
-    points : np.ndarray, optional
-        N-by-3 size array of N points to be rotated, by default np.zeros(3)
+    Args:
+        R: 3x3 rotation matrix, by default np.eye(3)
+        origin: 3-element array representing the origin, by default np.zeros(3)
+        points: N-by-3 size array of N points to be rotated, by default np.zeros(3)
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         N-by-3 size array of N rotated points
     """
     N = points.shape[0]
@@ -206,28 +170,20 @@ def multi_rotation(
     angles: np.ndarray = np.zeros((100, 3)),
     reverse: bool = False,
 ) -> np.ndarray:
-    """
-    Rotate 3D vectors using Euler angles (ZYX sequence).
+    """Rotate 3D vectors using Euler angles (ZYX sequence).
 
-    Parameters
-    ----------
-    values : np.ndarray
-        N-by-3 array of vectors or points to rotate.
-    angles : np.ndarray, optional
-        N-by-3 array of Euler angles (roll, pitch, yaw) in radians,
-        by default np.zeros((100, 3))
-    reverse : bool, optional
-        If True, apply the inverse rotation (R^T), by default False.
+    Args:
+        values: N-by-3 array of vectors or points to rotate.
+        angles: N-by-3 array of Euler angles (roll, pitch, yaw) in radians, by default
+            np.zeros((100, 3))
+        reverse: If True, apply the inverse rotation (R^T), by default False.
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         N-by-3 size array of N rotated values.
 
-    Raises
-    ------
-    ValueError
-         If angles and points do not have the same shape.
+    Raises:
+        ValueError:
+             If angles and points do not have the same shape.
     """
     angles = np.atleast_2d(angles)
     values = np.atleast_2d(values)
@@ -244,19 +200,13 @@ def multi_rotation(
 
 
 def ned2xyz(ned: np.ndarray = np.zeros(3)) -> np.ndarray:
-    """
-    Convert coordinates from the NED (North-East-Down) frame to the XYZ frame.
+    """Convert coordinates from the NED (North-East-Down) frame to the XYZ frame.
 
-    Parameters
-    ----------
-    ned_coords : np.ndarray, optional
-        Coordinates in the NED frame. This can be a 1D array of shape (3,) or
-        a 2D array of shape (N, 3).
-        Default is np.zeros(3).
+    Args:
+        ned_coords: Coordinates in the NED frame. This can be a 1D array of shape (3,)
+            or a 2D array of shape (N, 3). Default is np.zeros(3).
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         Coordinates in the XYZ frame, with the same shape as the input.
     """
     ned = np.atleast_2d(ned)  # Ensure 2D for uniform handling
@@ -270,20 +220,15 @@ def ned2xyz(ned: np.ndarray = np.zeros(3)) -> np.ndarray:
 
 
 def euler2quat(att: np.ndarray) -> np.ndarray:
-    """
-    Convert Euler angles (roll, pitch, yaw) to quaternion representation.
+    """Convert Euler angles (roll, pitch, yaw) to quaternion representation.
 
-    Parameters
-    ----------
-    att : np.ndarray
-        Array of Euler angles (roll, pitch, yaw) in radians.
-        Input can be a 1D array of shape (3,) or a 2D array of shape (N, 3).
+    Args:
+        att: Array of Euler angles (roll, pitch, yaw) in radians. Input can be a 1D
+            array of shape (3,) or a 2D array of shape (N, 3).
 
-    Returns
-    -------
-    np.ndarray
-        Quaternion(s) as a 1D array of shape (4,) for a single set of
-        Euler angles, or a 2D array of shape (N, 4) for multiple sets.
+    Returns:
+        Quaternion(s) as a 1D array of shape (4,) for a single set of Euler angles, or a
+        2D array of shape (N, 4) for multiple sets.
     """
     att = np.atleast_2d(att)  # Ensure 2D for consistent processing
 
@@ -307,25 +252,19 @@ def euler2quat(att: np.ndarray) -> np.ndarray:
 
 
 def quat2euler(q: np.ndarray) -> np.ndarray:
-    """
-    Convert quaternion(s) to Euler angles.
+    """Convert quaternion(s) to Euler angles.
 
-    Parameters
-    ----------
-    q : np.ndarray
-        Input quaternion(s) as a 1D array of shape (4,) or a 2D array
-        of shape (N, 4).
+    Args:
+        q: Input quaternion(s) as a 1D array of shape (4,) or a 2D array of shape (N,
+            4).
 
-    Returns
-    -------
-    np.ndarray
-        Euler angles (roll, pitch, yaw) in radians. Output shape is (3,)
-        for a single quaternion or (N, 3) for multiple.
+    Returns:
+        Euler angles (roll, pitch, yaw) in radians. Output shape is (3,) for a single
+        quaternion or (N, 3) for multiple.
 
-    Notes
-    -----
-    Angles are computed using the ZYX sequence:
-    yaw (z-axis), pitch (y-axis), roll (x-axis).
+    Notes:
+        Angles are computed using the ZYX sequence:
+        yaw (z-axis), pitch (y-axis), roll (x-axis).
     """
     q = np.atleast_2d(q)  # Ensure q is at least 2D (N, 4)
 

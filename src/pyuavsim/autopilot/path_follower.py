@@ -12,35 +12,25 @@ from pyuavsim.autopilot.orbit_follower import OrbitPathFollower, OrbitPathParams
 PATH_FOLLOWER_TYPES = ["none", "line", "orbit"]
 PATH_FOLLOWER_STATUS = ["wait", "init", "follow"]
 class PathFollower:
-    """
-    Manages switching between line following and orbit following for path guidance.
+    """Manages switching between line following and orbit following for path guidance.
 
-    Attributes
-    ----------
-    line_follower : LinePathFollower
-        Instance of the `LinePathFollower` to handle line path guidance.
-    orbit_follower : OrbitPathFollower
-        Instance of the `OrbitPathFollower` to handle orbit path guidance.
-    active_follower : BasePathFollower
-        The currently active path follower (either line or orbit follower).
-    status : str
-        Path follower status, one ('wait', 'init', 'follow').
-    active_follower_type : str
-        Type of the active path ('line', 'orbit', or 'none').
-    active_follower_info : str
-        Information about the current path being followed.
-    active_follower_status : str
-        Status info such as lateral error and angular position.
+    Attributes:
+        line_follower: Instance of the `LinePathFollower` to handle line path guidance.
+        orbit_follower: Instance of the `OrbitPathFollower` to handle orbit path
+            guidance.
+        active_follower: The currently active path follower (either line or orbit
+            follower).
+        status: Path follower status, one ('wait', 'init', 'follow').
+        active_follower_type: Type of the active path ('line', 'orbit', or 'none').
+        active_follower_info: Information about the current path being followed.
+        active_follower_status: Status info such as lateral error and angular position.
     """
 
     def __init__(self, config: AutopilotConfig) -> None:
-        """
-        Initialize the PathFollower with autopilot configuration.
+        """Initialize the PathFollower with autopilot configuration.
 
-        Parameters
-        ----------
-        config : AutopilotConfig
-            Configuration parameters for the autopilot.
+        Args:
+            config: Configuration parameters for the autopilot.
         """
         self.line_follower = LinePathFollower(config)
         self.orbit_follower = OrbitPathFollower(config)
@@ -51,9 +41,7 @@ class PathFollower:
         self.active_follower_status: str = None
 
     def reset(self) -> None:
-        """
-        Reset the path follower, clearing the active follower and setting status to 'wait'.
-        """
+        """Reset the path follower, clearing the active follower and setting status to 'wait'."""
         self.active_follower = None
         self.status = "wait"
         self.active_follower_type = "none"
@@ -61,13 +49,10 @@ class PathFollower:
         self.active_follower_status = None
 
     def follow_line(self, line_params: LinePathParams) -> None:
-        """
-        Start following a straight-line path.
+        """Start following a straight-line path.
 
-        Parameters
-        ----------
-        line_params : LinePathParams
-            Parameters defining the line path (origin and direction).
+        Args:
+            line_params: Parameters defining the line path (origin and direction).
         """
         self.line_follower.set_path(**asdict(line_params))
         self.active_follower = self.line_follower
@@ -80,13 +65,11 @@ class PathFollower:
         self.active_follower_status = "initialized"
 
     def follow_orbit(self, orbit_params: OrbitPathParams) -> None:
-        """
-        Start following a circular orbit path.
+        """Start following a circular orbit path.
 
-        Parameters
-        ----------
-        orbit_params : OrbitPathParams
-            Parameters defining the orbit path, including center, radius, and direction.
+        Args:
+            orbit_params: Parameters defining the orbit path, including center, radius,
+                and direction.
         """
         self.orbit_follower.set_path(**asdict(orbit_params))
         self.active_follower = self.orbit_follower
@@ -100,28 +83,21 @@ class PathFollower:
         self.active_follower_status = "initialized"
 
     def update(self, pos_ned: np.ndarray, course: float = 0.0) -> tuple[float, float]:
-        """
-        Update the guidance for the current path based on the aircraft's position and course.
+        """Update the guidance for the current path based on the aircraft's position and course.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            A 3-element array representing the position in NED (North-East-Down) frame.
-        course : float, optional
-            The current course angle of the aircraft (default is 0.0).
+        Args:
+            pos_ned: A 3-element array representing the position in NED
+                (North-East-Down) frame.
+            course: The current course angle of the aircraft (default is 0.0).
 
-        Returns
-        -------
-        tuple[float, float]
-            The reference course and altitude for path following as `(course_ref, altitude_ref)`.
+        Returns:
+            The reference course and altitude for path following as `(course_ref,
+            altitude_ref)`.
 
-        Raises
-        ------
-        Exception
-        
-            If no active path follower is set when calling update.
-        ValueError
-            If the `status` is not a valid path follower status.
+        Raises:
+
+                If no active path follower is set when calling update.
+            ValueError: If the `status` is not a valid path follower status.
         """
         if self.status == "wait":
             raise Exception("Select a follower before update!")

@@ -20,24 +20,17 @@ UAV_TAIL_TIP = 1.0
 
 
 class AttitudeView(View):
-    """
-    A class for creating and managing a 3D attitude visualization of an aircraft model.
+    """A class for creating and managing a 3D attitude visualization of an aircraft model.
 
     This class extends the View class and provides a 3D representation of an aircraft,
     which can be rotated based on input Euler angles.
 
-    Attributes
-    ----------
-    wing : np.ndarray
-        Vertices defining the wing geometry.
-    body : np.ndarray
-        Vertices defining the body geometry.
-    htail : np.ndarray
-        Vertices defining the horizontal tail geometry.
-    vtail : np.ndarray
-        Vertices defining the vertical tail geometry.
-    poly : Poly3DCollection
-        A collection of polygons representing the aircraft components.
+    Attributes:
+        wing: Vertices defining the wing geometry.
+        body: Vertices defining the body geometry.
+        htail: Vertices defining the horizontal tail geometry.
+        vtail: Vertices defining the vertical tail geometry.
+        poly: A collection of polygons representing the aircraft components.
     """
 
     def __init__(self, fig: plt.Figure, pos: int = 111):
@@ -45,8 +38,7 @@ class AttitudeView(View):
         self._setup_aircraft_model()
 
     def _setup_aircraft_model(self):
-        """
-        Sets up the aircraft model's geometric representation in 3D space.
+        """Sets up the aircraft model's geometric representation in 3D space.
 
         This method initializes the vertices for the aircraft's body, wings,
         horizontal tail, and vertical tail, and adds them as polygons to the plot.
@@ -113,16 +105,13 @@ class AttitudeView(View):
         self.setup_blit([self.poly])
 
     def update_view(self, euler: np.ndarray) -> None:
-        """
-        Updates the aircraft's attitude represenation based on Euler angles.
+        """Updates the aircraft's attitude represenation based on Euler angles.
 
         The method rotates the aircraft model using the provided Euler angles
         and updates the 3D plot to reflect the new orientation.
 
-        Parameters
-        ----------
-        euler : np.ndarray
-            3-size array with Euler angles [roll, pitch, yaw] in radians.
+        Args:
+            euler: 3-size array with Euler angles [roll, pitch, yaw] in radians.
         """
         R_vb = rot_matrix_zyx(euler)
         rotated_body = self.body.dot(R_vb)

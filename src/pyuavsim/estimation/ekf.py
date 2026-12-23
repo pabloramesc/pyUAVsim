@@ -22,14 +22,14 @@ class ExtendedKalmanFilter:
     using either user-provided analytic Jacobians or numerical Jacobians.
 
     Attributes:
-        f (callable): Nonlinear state-transition function f(x, u) → (n, 1).
-        h (callable): Nonlinear observation function h(x, u) → (p, 1).
-        Q (np.ndarray): Process noise covariance matrix (n × n).
-        R (np.ndarray): Measurement noise covariance matrix (p × p).
-        P (np.ndarray): State estimate covariance matrix (n × n).
-        x (np.ndarray): Current state estimate (n × 1).
-        F_jac (callable | None): Optional analytic Jacobian of f.
-        H_jac (callable | None): Optional analytic Jacobian of h.
+        f: Nonlinear state-transition function f(x, u) → (n, 1).
+        h: Nonlinear observation function h(x, u) → (p, 1).
+        Q: Process noise covariance matrix (n × n).
+        R: Measurement noise covariance matrix (p × p).
+        P: State estimate covariance matrix (n × n).
+        x: Current state estimate (n × 1).
+        F_jac: Optional analytic Jacobian of f.
+        H_jac: Optional analytic Jacobian of h.
     """
 
     def __init__(
@@ -47,21 +47,18 @@ class ExtendedKalmanFilter:
         """Initialize the Extended Kalman Filter.
 
         Args:
-            dt (float): Time step size.
-            f (callable): Nonlinear state-transition function f(x, u) -> x_dot.
-            h (callable): Nonlinear observation function h(x, u) -> z.
-            Q (np.ndarray): Process noise covariance matrix (n × n).
-            R (np.ndarray): Measurement noise covariance matrix (p × p).
-            P (np.ndarray): Initial estimate error covariance matrix (n × n).
-                If None, initializes to identity.
-            x0 (np.ndarray | None): Initial state estimate (n × 1). If None,
-                initializes to zero.
-            F_jac (callable | None): Optional analytic Jacobian of f with
-                signature F_jac(x, u) → (n × n). If None, numerical differentiation
-                is used.
-            H_jac (callable | None): Optional analytic Jacobian of h with
-                signature H_jac(x, u) → (p × n). If None, numerical differentiation
-                is used.
+            dt: Time step size.
+            f: Nonlinear state-transition function f(x, u) -> x_dot.
+            h: Nonlinear observation function h(x, u) -> z.
+            Q: Process noise covariance matrix (n × n).
+            R: Measurement noise covariance matrix (p × p).
+            P: Initial estimate error covariance matrix (n × n). If None, initializes to
+                identity.
+            x0: Initial state estimate (n × 1). If None, initializes to zero.
+            F_jac: Optional analytic Jacobian of f with signature F_jac(x, u) → (n × n).
+                If None, numerical differentiation is used.
+            H_jac: Optional analytic Jacobian of h with signature H_jac(x, u) → (p × n).
+                If None, numerical differentiation is used.
         """
         self.dt = dt
         self.f = f
@@ -89,10 +86,10 @@ class ExtendedKalmanFilter:
             P_pred = F_d P F_d^T + Q Δt^2
 
         Args:
-            u (np.ndarray): Control input vector (m × 1).
+            u: Control input vector (m × 1).
 
         Returns:
-            np.ndarray: Predicted state estimate x_k (n × 1).
+            Predicted state estimate x_k (n × 1).
         """
         # Nonlinear state prediction
         self.x = self.x + self.f(self.x, u) * self.dt
@@ -122,11 +119,11 @@ class ExtendedKalmanFilter:
             P_corr = (I - K H) P_pred (I - K H)^T + K R K^T (covariance update)
 
         Args:
-            z (np.ndarray): Measurement vector (p × 1).
-            u (np.ndarray): Control input vector (m × 1).
+            z: Measurement vector (p × 1).
+            u: Control input vector (m × 1).
 
         Returns:
-            np.ndarray: Updated state estimate x_{k|k} (n × 1).
+            Updated state estimate x_{k|k} (n × 1).
         """
         # Jacobian of h
         if self.H_jac is not None:

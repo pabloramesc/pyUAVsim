@@ -11,35 +11,21 @@ from pyuavsim.math.angles import diff_angle_pi
 
 @dataclass
 class AutopilotStatus:
-    """
-    Class to represent and manage the status of the autopilot system.
+    """Class to represent and manage the status of the autopilot system.
 
-    Attributes
-    ----------
-    roll : float
-        Current roll angle of the aircraft.
-    target_roll : float
-        Desired roll angle for the aircraft.
-    course : float
-        Current course angle of the aircraft.
-    target_course : float
-        Desired course angle for the aircraft.
-    beta : float
-        Current sideslip angle of the aircraft.
-    target_beta : float
-        Desired sideslip angle for the aircraft.
-    pitch : float
-        Current pitch angle of the aircraft.
-    target_pitch : float
-        Desired pitch angle for the aircraft.
-    altitude : float
-        Current altitude of the aircraft.
-    target_altitude : float
-        Desired altitude for the aircraft.
-    airspeed : float
-        Current airspeed of the aircraft.
-    target_airspeed : float
-        Desired airspeed for the aircraft.
+    Attributes:
+        roll: Current roll angle of the aircraft.
+        target_roll: Desired roll angle for the aircraft.
+        course: Current course angle of the aircraft.
+        target_course: Desired course angle for the aircraft.
+        beta: Current sideslip angle of the aircraft.
+        target_beta: Desired sideslip angle for the aircraft.
+        pitch: Current pitch angle of the aircraft.
+        target_pitch: Desired pitch angle for the aircraft.
+        altitude: Current altitude of the aircraft.
+        target_altitude: Desired altitude for the aircraft.
+        airspeed: Current airspeed of the aircraft.
+        target_airspeed: Desired airspeed for the aircraft.
     """
 
     # aircraft's NED position
@@ -80,13 +66,10 @@ class AutopilotStatus:
     # action_code: str = "--"
 
     def update_aircraft_state(self, state: EstimatedState | AircraftState) -> None:
-        """
-        Update the autopilot status based on the current aircraft state.
+        """Update the autopilot status based on the current aircraft state.
 
-        Parameters
-        ----------
-        state : EstimatedState | AircraftState
-            The current state of the aircraft.
+        Args:
+            state: The current state of the aircraft.
         """
         self.pos_ned = state.ned_position.copy()
         self.roll = state.roll
@@ -97,15 +80,12 @@ class AutopilotStatus:
         self.airspeed = state.airspeed
 
     def update_control_targets(self, **kwargs) -> None:
-        """
-        Update the target values for the flight control system.
+        """Update the target values for the flight control system.
 
-        Parameters
-        ----------
-        kwargs : dict
-            Key-value pairs where keys are target names and values are the new targets.
-            Possible keys include `target_roll`, `target_course`, `target_beta`, `target_pitch`,
-            `target_altitude`, and `target_airspeed`.
+        Args:
+            kwargs: Key-value pairs where keys are target names and values are the new
+                targets. Possible keys include `target_roll`, `target_course`,
+                `target_beta`, `target_pitch`, `target_altitude`, and `target_airspeed`.
         """
         valid_keys = {
             "target_roll",
@@ -130,41 +110,38 @@ class AutopilotStatus:
 
     @property
     def roll_error(self) -> float:
-        """The roll angle error in radians"""
+        """The roll angle error in radians."""
         return diff_angle_pi(self.target_roll, self.roll)
 
     @property
     def course_error(self) -> float:
-        """The course angle error in radians"""
+        """The course angle error in radians."""
         return diff_angle_pi(self.target_course, self.course)
 
     @property
     def beta_error(self) -> float:
-        """The sideslip angle error in radians"""
+        """The sideslip angle error in radians."""
         return diff_angle_pi(self.target_beta, self.beta)
 
     @property
     def pitch_error(self) -> float:
-        """The pitch angle error in radians"""
+        """The pitch angle error in radians."""
         return diff_angle_pi(self.target_pitch, self.pitch)
 
     @property
     def altitude_error(self) -> float:
-        """The altitude error in meters"""
+        """The altitude error in meters."""
         return self.target_altitude - self.altitude
 
     @property
     def airspeed_error(self) -> float:
-        """The airspeed error in m/s"""
+        """The airspeed error in m/s."""
         return self.target_airspeed - self.airspeed
 
     def __str__(self) -> str:
-        """
-        Returns a string representation of the autopilot status.
+        """Returns a string representation of the autopilot status.
 
-        Returns
-        -------
-        str
+        Returns:
             A formatted string displaying the current and target values for each
             autopilot parameter.
         """

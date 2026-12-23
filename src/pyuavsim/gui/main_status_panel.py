@@ -11,40 +11,25 @@ from pyuavsim.gui.time_series_plot import TimeSeriesPlot
 
 
 class MainStatusPanel(Panel):
-    """
-    Panel that displays the main status of the aircraft including attitude,
-    position, control deltas, altitude, and airspeed.
+    """Display aircraft attitude, position, control deltas, altitude, and airspeed.
 
-    Attributes
-    ----------
-    attitude_view : AttitudeView
-        The attitude view component.
-    position_plot : PositionPlot
-        The position plot component.
-    delta_a_view : HorizontalBarView
-        The horizontal bar view for aileron deflection.
-    delta_e_view : HorizontalBarView
-        The horizontal bar view for elevator deflection.
-    delta_r_view : HorizontalBarView
-        The horizontal bar view for rudder deflection.
-    delta_t_view : HorizontalBarView
-        The horizontal bar view for throttle position.
-    altitude_plot : TimeSeriesPlot
-        The time series plot for altitude.
-    airspeed_plot : TimeSeriesPlot
-        The time series plot for airspeed.
+    Attributes:
+        attitude_view: The attitude view component.
+        position_plot: The position plot component.
+        delta_a_view: The horizontal bar view for aileron deflection.
+        delta_e_view: The horizontal bar view for elevator deflection.
+        delta_r_view: The horizontal bar view for rudder deflection.
+        delta_t_view: The horizontal bar view for throttle position.
+        altitude_plot: The time series plot for altitude.
+        airspeed_plot: The time series plot for airspeed.
     """
 
     def __init__(self, figsize=(10, 6), use_blit: bool = False, **kwargs) -> None:
-        """
-        Initialize the MainStatusPanel with various views and plots.
+        """Initialize the MainStatusPanel with various views and plots.
 
-        Parameters
-        ----------
-        figsize : tuple, optional
-            Figure size of the panel, by default (10, 6).
-        use_blit : bool, optional
-            Whether to use blitting for rendering, by default False.
+        Args:
+            figsize: Figure size of the panel, by default (10, 6).
+            use_blit: Whether to use blitting for rendering, by default False.
         """
         super().__init__(figsize, use_blit)
         self.attitude_view = AttitudeView(self.fig, pos=221)
@@ -82,48 +67,36 @@ class MainStatusPanel(Panel):
         self.fig.subplots_adjust(wspace=0.4, hspace=0.4)
 
     def add_data(self, time: float, state: AircraftState) -> None:
-        """
-        Add data to the main status views and plots.
+        """Add data to the main status views and plots.
 
-        Parameters
-        ----------
-        time : float
-            The current time.
-        state : AircraftState
-            The current state of the aircraft.
+        Args:
+            time: The current time.
+            state: The current state of the aircraft.
 
-        Raises
-        ------
-        ValueError
-            If the required keyword argument 'time' or 'state' is not provided.
+        Raises:
+            ValueError: If the required keyword argument 'time' or 'state' is not
+                provided.
         """
         self.position_plot.add_data(state.ned_position)
         self.altitude_plot.add_data(state.altitude, time)
         self.airspeed_plot.add_data(state.airspeed, time)
 
     def update_plots(self) -> None:
-        """
-        Update the position, altitude, and airspeed plots.
-        """
+        """Update the position, altitude, and airspeed plots."""
         self.position_plot.update_plot()
         self.altitude_plot.update_plot()
         self.airspeed_plot.update_plot()
 
     def update_views(self, state: AircraftState, deltas: ControlInputs) -> None:
-        """
-        Update the attitude and control deltas views.
+        """Update the attitude and control deltas views.
 
-        Parameters
-        ----------
-        state : AircraftState
-            The current state of the aircraft.
-        deltas : ControlDeltas
-            The current control surface deflections.
+        Args:
+            state: The current state of the aircraft.
+            deltas: The current control surface deflections.
 
-        Raises
-        ------
-        ValueError
-            If the required keyword argument 'state' or 'deltas' is not provided.
+        Raises:
+            ValueError: If the required keyword argument 'state' or 'deltas' is not
+                provided.
         """
         self.attitude_view.update_view(state.attitude_angles)
         self.delta_a_view.update_view(deltas.delta_a)
@@ -135,22 +108,15 @@ class MainStatusPanel(Panel):
     def update(
         self, state: AircraftState, deltas: ControlInputs, pause: float = 0.01
     ) -> None:
-        """
-        Update the attitude and control deltas view;
-        and the position, altitude, and airspeed plots.
+        """Update attitude, control deltas, position, altitude, and airspeed views.
 
-        Parameters
-        ----------
-        state : AircraftState
-            The current state of the aircraft.
-        deltas : ControlDeltas
-            The current control surface deflections.
-        pause : float, optional
-            Time in seconds to pause the plot update, by default 0.01
+        Args:
+            state: The current state of the aircraft.
+            deltas: The current control surface deflections.
+            pause: Time in seconds to pause the plot update, by default 0.01
 
-        Raises
-        ------
-        ValueError
-            If the required keyword argument 'state' or 'deltas' is not provided.
+        Raises:
+            ValueError: If the required keyword argument 'state' or 'deltas' is not
+                provided.
         """
         return super().update(state=state, deltas=deltas, pause=pause)

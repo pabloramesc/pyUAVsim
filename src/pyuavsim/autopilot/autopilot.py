@@ -16,13 +16,13 @@ class Autopilot:
     """Compute aircraft control inputs from flight commands and state feedback."""
 
     def __init__(
-        self, config: AutopilotConfig, initial_control: ControlInputs | None = None
+        self, config: AutopilotConfig, u0: ControlInputs | None = None
     ) -> None:
         self.config = config
         self.flight_control = FlightControl(config)
         self.mode: str | None = None
         self._initial_control = ControlInputs(
-            initial_control.delta if initial_control is not None else None,
+            u0.delta if u0 is not None else None,
             max_angle=np.deg2rad(45.0),
         )
         self.reset()

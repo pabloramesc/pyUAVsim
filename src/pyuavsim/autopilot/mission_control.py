@@ -29,16 +29,12 @@ MISSION_CONTROL_STATUS = ["wait", "init", "nav", "exe", "end", "fail"]
 
 
 class MissionControl:
-    """
-    Manages the vehicle's path by handling waypoints and controlling the
-    path-following behavior based on the selected path type.
+    """Manage waypoints and path following for the selected path type.
 
-    Attributes
-    ----------
-    config : AutopilotConfig
-        Configuration parameters for the autopilot.
-    nav_type : str
-        The type of path navigation strategy ('lines', 'fillets', or 'dubins').
+    Attributes:
+        config: Configuration parameters for the autopilot.
+        nav_type: The type of path navigation strategy ('lines', 'fillets', or
+            'dubins').
     """
 
     def __init__(
@@ -114,13 +110,10 @@ class MissionControl:
         return self.flight_cmd
 
     def enter_wait_orbit(self, pos_ned: np.ndarray) -> None:
-        """
-        Set the vehicle in a holding pattern at the desired position.
+        """Set the vehicle in a holding pattern at the desired position.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            The orbit center position in North-East-Down (NED) coordinates.
+        Args:
+            pos_ned: The orbit center position in North-East-Down (NED) coordinates.
         """
         if self.is_on_wait_orbit:
             return

@@ -3,26 +3,20 @@ import matplotlib.pyplot as plt
 
 
 def tf2ss(num: np.ndarray, den: np.ndarray):
-    """
-    Convert a transfer function to state-space representation.
+    """Convert a transfer function to state-space representation.
 
-    Parameters
-    ----------
-    num : np.ndarray
-        N-size array representing the numerator coefficients of the transfer function.
-    den : np.ndarray
-        N-size array representing the denominator coefficients of the transfer function.
+    Args:
+        num: N-size array representing the numerator coefficients of the transfer
+            function.
+        den: N-size array representing the denominator coefficients of the transfer
+            function.
 
-    Returns
-    -------
-    A : np.ndarray
-        n-by-n state matrix (system dynamics matrix).
-    B : np.ndarray
-        n-by-1 input matrix.
-    C : np.ndarray
-        1-by-n output matrix.
-    D : np.ndarray
-        1-by-1 feedthrough matrix.
+    Returns:
+        A tuple containing:
+            - A: n-by-n state matrix (system dynamics matrix).
+            - B: n-by-1 input matrix.
+            - C: 1-by-n output matrix.
+            - D: 1-by-1 feedthrough matrix.
     """
     _den = np.array(den)
     n = len(den) - 1  # Order of the system
@@ -46,23 +40,15 @@ def tf2ss(num: np.ndarray, den: np.ndarray):
 
 
 def rk4(dy, t, y, dt):
-    """
-    Runge-Kutta 4th order integration.
+    """Runge-Kutta 4th order integration.
 
-    Parameters
-    ----------
-    dy : callable
-        Function that returns the derivatives of y.
-    t : float
-        Current time.
-    y : np.ndarray
-        Current state vector.
-    dt : float
-        Time step size.
+    Args:
+        dy: Function that returns the derivatives of y.
+        t: Current time.
+        y: Current state vector.
+        dt: Time step size.
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         Updated state vector after one time step.
     """
     k1 = dt * dy(t, y)

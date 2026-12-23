@@ -24,9 +24,7 @@ from pyuavsim.autopilot.waypoint_actions import (
 )
 
 class SimConsoleLive:
-    """
-    Handles the display of simulation data using the Rich library without causing flickering by using Live rendering.
-    """
+    """Display simulation data without flicker using Rich Live rendering."""
 
     def __init__(self) -> None:
         self.t0 = time.time()

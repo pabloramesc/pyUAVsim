@@ -9,49 +9,32 @@ from pyuavsim.math.numeric_integration import rk4
 
 
 class TransferFunction:
-    """
-    A class to represent a transfer function.
+    """A class to represent a transfer function.
 
-    Attributes
-    ----------
-    num : np.ndarray
-        1D array representing the numerator coefficients of the transfer
-        function.
-    den : np.ndarray
-        1D array representing the denominator coefficients of the transfer
-        function.
-    order : int
-        The order of the transfer function, defined as the degree of the
-        denominator polynomial.
-    A : np.ndarray
-        State matrix in controllable canonical form (n-by-n), where n is
-        the order of the system.
-    B : np.ndarray
-        Input matrix in controllable canonical form (n-by-1).
-    C : np.ndarray
-        Output matrix in controllable canonical form (1-by-n).
-    D : np.ndarray
-        Feedthrough matrix in controllable canonical form (1-by-1).
+    Attributes:
+        num: 1D array representing the numerator coefficients of the transfer function.
+        den: 1D array representing the denominator coefficients of the transfer
+            function.
+        order: The order of the transfer function, defined as the degree of the
+            denominator polynomial.
+        A: State matrix in controllable canonical form (n-by-n), where n is the order of
+            the system.
+        B: Input matrix in controllable canonical form (n-by-1).
+        C: Output matrix in controllable canonical form (1-by-n).
+        D: Feedthrough matrix in controllable canonical form (1-by-1).
     """
 
     def __init__(self, num: np.ndarray, den: np.ndarray):
-        """
-        Initialize the Transfer Function with numerator and denominator
-        coefficients.
+        """Initialize the transfer function with numerator and denominator coefficients.
 
-        Parameters
-        ----------
-        num : np.ndarray
-            1D array representing the numerator coefficients of the transfer
-            function.
-        den : np.ndarray
-            1D array representing the denominator coefficients of the transfer
-            function.
+        Args:
+            num: 1D array representing the numerator coefficients of the transfer
+                function.
+            den: 1D array representing the denominator coefficients of the transfer
+                function.
 
-        Raises
-        ------
-        ValueError
-            If the numerator or denominator array is empty.
+        Raises:
+            ValueError: If the numerator or denominator array is empty.
         """
         if len(num) == 0 or len(den) == 0:
             raise ValueError("Numerator and Denominator cannot be empty.")
@@ -66,20 +49,14 @@ class TransferFunction:
         self.zeros, self.poles, self.gain = tf2zpk(self.num, self.den)
 
     def state_equation(self, x: np.ndarray, u: np.ndarray) -> np.ndarray:
-        """
-        Compute the state derivative dx = Ax + Bu.
+        """Compute the state derivative dx = Ax + Bu.
 
-        Parameters
-        ----------
-        x : np.ndarray
-            1D array representing the state vector with shape (n,), where n is
-            the order of the system.
-        u : np.ndarray
-            1D array representing the control input with shape (1,).
+        Args:
+            x: 1D array representing the state vector with shape (n,), where n is the
+                order of the system.
+            u: 1D array representing the control input with shape (1,).
 
-        Returns
-        -------
-        np.ndarray
+        Returns:
             1D array representing the state derivative with shape (n,).
         """
         x = self._reshape_state(x)
@@ -87,20 +64,14 @@ class TransferFunction:
         return self.A @ x + self.B @ u
 
     def output_equation(self, x: np.ndarray, u: np.ndarray) -> np.ndarray:
-        """
-        Compute the output y = Cx + Du.
+        """Compute the output y = Cx + Du.
 
-        Parameters
-        ----------
-        x : np.ndarray
-            1D array representing the state vector with shape (n,), where n is
-            the order of the system.
-        u : np.ndarray
-            1D array representing the control input with shape (1,).
+        Args:
+            x: 1D array representing the state vector with shape (n,), where n is the
+                order of the system.
+            u: 1D array representing the control input with shape (1,).
 
-        Returns
-        -------
-        np.ndarray
+        Returns:
             1D array representing the output with shape (1,).
         """
         x = self._reshape_state(x)
@@ -113,23 +84,16 @@ class TransferFunction:
         t: np.ndarray,
         x0: np.ndarray = None,
     ) -> np.ndarray:
-        """
-        Simulate the system's response to a given control input.
+        """Simulate the system's response to a given control input.
 
-        Parameters
-        ----------
-        u : np.ndarray
-            1D array representing the control input over time with shape (n,),
-            where n is the number of samples.
-        t : np.ndarray
-            1D array representing the time array with the same shape as `u`.
-        x0 : np.ndarray, optional
-            1D array representing the initial state of the system with shape
-            (n,). Defaults to a zero vector.
+        Args:
+            u: 1D array representing the control input over time with shape (n,), where
+                n is the number of samples.
+            t: 1D array representing the time array with the same shape as `u`.
+            x0: 1D array representing the initial state of the system with shape (n,).
+                Defaults to a zero vector.
 
-        Returns
-        -------
-        y : np.ndarray
+        Returns:
             1D array representing the output of the system over time.
         """
 
@@ -162,31 +126,21 @@ class TransferFunction:
     def sim_step(
         self, u: float, dt: float, t0: float = 0.0, x0: np.ndarray = None
     ) -> tuple[float, np.ndarray, np.ndarray]:
-        """
-        Perform a single simulation step to update the system's state and output 
-        for a given control input.
+        """Update system state and output for one simulation step and control input.
 
-        Parameters
-        ----------
-        u : float
-            Control input applied during this step.
-        dt : float
-            Time increment for this step.
-        t0 : float, optional
-            Initial time at the beginning of the step, default is 0.0.
-        x0 : np.ndarray, optional
-            State vector at the start of the step with shape (n,),
-            where n is the order of the system. Defaults to a zero vector.
+        Args:
+            u: Control input applied during this step.
+            dt: Time increment for this step.
+            t0: Initial time at the beginning of the step, default is 0.0.
+            x0: State vector at the start of the step with shape (n,), where n is the
+                order of the system. Defaults to a zero vector.
 
-        Returns
-        -------
-        t : float
-            Updated time after the step.
-        x : np.ndarray
-            Updated state vector after the step with shape (n,), where n is the 
-            order of the system.
-        y : np.ndarray
-            Output of the system after the step with shape (1,).
+        Returns:
+            A tuple containing:
+                - t: Updated time after the step.
+                - x: Updated state vector after the step with shape (n,), where n is the
+                    order of the system.
+                - y: Output of the system after the step with shape (1,).
         """
         if x0 is None:
             x0 = np.zeros(self.order)
@@ -199,27 +153,20 @@ class TransferFunction:
     def step(
         self, x0: np.ndarray = None, t: np.ndarray = None, n: int = 100
     ) -> Tuple[np.ndarray, np.ndarray]:
-        """
-        Simulate the step response of the system.
+        """Simulate the step response of the system.
 
-        Parameters
-        ----------
-        x0 : np.ndarray, optional
-            1D array representing the initial state of the system with shape
-            (n,). Defaults to a zero vector.
-        t : np.ndarray, optional
-            1D array representing the time array. If None, a time array from 0
-            to 1 seconds is generated.
-        n : int, optional
-            Number of samples for the simulation if `t` is not provided.
-            Default is 100.
+        Args:
+            x0: 1D array representing the initial state of the system with shape (n,).
+                Defaults to a zero vector.
+            t: 1D array representing the time array. If None, a time array from 0 to 1
+                seconds is generated.
+            n: Number of samples for the simulation if `t` is not provided. Default is
+                100.
 
-        Returns
-        -------
-        t : np.ndarray
-            1D array representing the time array used in the simulation.
-        y : np.ndarray
-            1D array representing the output of the system over time.
+        Returns:
+            A tuple containing:
+                - t: 1D array representing the time array used in the simulation.
+                - y: 1D array representing the output of the system over time.
         """
         if x0 is None:
             x0 = np.zeros((self.order,))
@@ -236,27 +183,20 @@ class TransferFunction:
     def impulse(
         self, x0: np.ndarray = None, t: np.ndarray = None, n: int = 100
     ) -> Tuple[np.ndarray, np.ndarray]:
-        """
-        Simulate the impulse response of the system.
+        """Simulate the impulse response of the system.
 
-        Parameters
-        ----------
-        x0 : np.ndarray, optional
-            1D array representing the initial state of the system with shape
-            (n,). Defaults to a zero vector.
-        t : np.ndarray, optional
-            1D array representing the time array. If None, a time array from 0
-            to 1 seconds is generated.
-        n : int, optional
-            Number of samples for the simulation if `t` is not provided.
-            Default is 100.
+        Args:
+            x0: 1D array representing the initial state of the system with shape (n,).
+                Defaults to a zero vector.
+            t: 1D array representing the time array. If None, a time array from 0 to 1
+                seconds is generated.
+            n: Number of samples for the simulation if `t` is not provided. Default is
+                100.
 
-        Returns
-        -------
-        t : np.ndarray
-            1D array representing the time array used in the simulation.
-        y : np.ndarray
-            1D array representing the output of the system over time.
+        Returns:
+            A tuple containing:
+                - t: 1D array representing the time array used in the simulation.
+                - y: 1D array representing the output of the system over time.
         """
         if x0 is None:
             x0 = np.zeros((self.order,))
@@ -273,23 +213,17 @@ class TransferFunction:
         return t, y
 
     def bode(self, w: np.ndarray = None):
-        """
-        Calculate Bode plot data for the transfer function.
+        """Calculate Bode plot data for the transfer function.
 
-        Parameters
-        ----------
-        w : np.ndarray, optional
-            1D array of angular frequencies (rad/s) for the Bode plot. If None,
-            a default frequency range is generated from 0.1 to 100 rad/s.
+        Args:
+            w: 1D array of angular frequencies (rad/s) for the Bode plot. If None, a
+                default frequency range is generated from 0.1 to 100 rad/s.
 
-        Returns
-        -------
-        w : np.ndarray
-            Frequency array used for the Bode plot.
-        mag : np.ndarray
-            Magnitude of the transfer function in dB.
-        phase : np.ndarray
-            Phase of the transfer function in degrees.
+        Returns:
+            A tuple containing:
+                - w: Frequency array used for the Bode plot.
+                - mag: Magnitude of the transfer function in dB.
+                - phase: Phase of the transfer function in degrees.
         """
         if w is None:
             w = np.logspace(-1, 2, 100)

@@ -2,7 +2,7 @@
 
 A Python unmanned aircraft simulator based on the book *Small Unmanned Aircraft: Theory and Practice* by Randy Beard and Tim McLain.
 
-For more information visit https://github.com/randybeard/mavsim_public
+For more information visit [uavbook](https://github.com/randybeard/mavsim_public).
 
 ## Overview
 
@@ -19,7 +19,7 @@ git clone https://github.com/pabloramesc/pyUAVsim.git
 cd pyUAVsim
 ```
 
-Create a Python 3.12 or newer virtual environment an install the `pyuavsim` package:
+Create a virtual environment (Python 3.12 or newer) and install the `pyuavsim` package:
 
 ```bash
 python -m venv .venv
@@ -86,7 +86,7 @@ Uses the estimated state along with mission parameters or joystick/controller in
 - [ ] Add auto-tuning method
 - [ ] Implement Genetic Algorithm optimization
 - [ ] Real-time external joystick/controller and autopilot modes (manual, FBW, auto...) support
-- [ ] Unity or Unreal Engine 3D visualization framework 
+- [ ] Unity or Unreal Engine 3D visualization framework
 
 ## Tests
 

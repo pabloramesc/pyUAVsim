@@ -9,29 +9,20 @@ from pyuavsim.gui.panel_base import Panel
 
 
 class AttitudePositionPanel(Panel):
-    """
-    Panel that displays attitude and position data of the aircraft.
+    """Panel that displays attitude and position data of the aircraft.
 
-    Attributes
-    ----------
-    attitude_view : AttitudeView
-        The attitude view component.
-    position_plot : PositionPlot
-        The position plot component.
+    Attributes:
+        attitude_view: The attitude view component.
+        position_plot: The position plot component.
     """
 
     def __init__(self, figsize=(10, 5), use_blit: bool = False, pos_3d: bool = True) -> None:
-        """
-        Initialize the AttitudePositionPanel with attitude and position views.
+        """Initialize the AttitudePositionPanel with attitude and position views.
 
-        Parameters
-        ----------
-        figsize : tuple, optional
-            Figure size of the panel, by default (10, 5).
-        use_blit : bool, optional
-            Whether to use blitting for rendering, by default False.
-        pos_3d : bool, optional
-            Whether to display the position in 3D, by default True.
+        Args:
+            figsize: Figure size of the panel, by default (10, 5).
+            use_blit: Whether to use blitting for rendering, by default False.
+            pos_3d: Whether to display the position in 3D, by default True.
         """
         super().__init__(figsize, use_blit)
 
@@ -42,58 +33,40 @@ class AttitudePositionPanel(Panel):
         self.fig.tight_layout(pad=2)
 
     def add_data(self, state: AircraftState) -> None:
-        """
-        Add data to the attitude and position views.
+        """Add data to the attitude and position views.
 
-        Parameters
-        ----------
-        state : AircraftState
-            The current state of the aircraft.
+        Args:
+            state: The current state of the aircraft.
 
-        Raises
-        ------
-        ValueError
-            If the required keyword argument 'state' is not provided.
+        Raises:
+            ValueError: If the required keyword argument 'state' is not provided.
         """
         self.position_plot.add_data(state.ned_position)
 
     def update_plots(self) -> None:
-        """
-        Update the position plot.
-        """
+        """Update the position plot."""
         self.position_plot.update_plot()
 
     def update_views(self, state: AircraftState) -> None:
-        """
-        Update the attitude view.
+        """Update the attitude view.
 
-        Parameters
-        ----------
-        state : AircraftState
-            The current state of the aircraft.
+        Args:
+            state: The current state of the aircraft.
 
-        Raises
-        ------
-        ValueError
-            If the required keyword argument 'state' is not provided.
+        Raises:
+            ValueError: If the required keyword argument 'state' is not provided.
         """
         self.attitude_view.update_view(state.attitude_angles)
 
     @override
     def update(self, state: AircraftState, pause: float = 0.01) -> None:
-        """
-        Update the attitude view and the position plot.
+        """Update the attitude view and the position plot.
 
-        Parameters
-        ----------
-        state : AircraftState
-            The current state of the aircraft.
-        pause : float, optional
-            Time in seconds to pause the plot update, by default 0.01
+        Args:
+            state: The current state of the aircraft.
+            pause: Time in seconds to pause the plot update, by default 0.01
 
-        Raises
-        ------
-        ValueError
-            If the required keyword argument 'state' is not provided.
+        Raises:
+            ValueError: If the required keyword argument 'state' is not provided.
         """
         return super().update(state=state, pause=pause)

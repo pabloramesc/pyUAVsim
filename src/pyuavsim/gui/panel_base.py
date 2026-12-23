@@ -9,29 +9,20 @@ from pyuavsim.gui.panel_components import PanelComponent
 
 
 class Panel(ABC):
-    """
-    Abstract base class for a panel that visualizes aircraft data.
+    """Abstract base class for a panel that visualizes aircraft data.
 
-    Attributes
-    ----------
-    fig : plt.Figure
-        The matplotlib figure object.
-    use_blit : bool
-        Whether to use blitting for faster rendering.
-    components : List[PanelComponent]
-        A list of panel components to be displayed.
+    Attributes:
+        fig: The matplotlib figure object.
+        use_blit: Whether to use blitting for faster rendering.
+        components: A list of panel components to be displayed.
     """
 
     def __init__(self, figsize=(12, 6), use_blit: bool = False, **kwargs: Any) -> None:
-        """
-        Initialize the Panel with a figure size and blitting option.
+        """Initialize the Panel with a figure size and blitting option.
 
-        Parameters
-        ----------
-        figsize : tuple, optional
-            Figure size of the panel, by default (12, 6).
-        use_blit : bool, optional
-            Whether to use blitting for rendering, by default False.
+        Args:
+            figsize: Figure size of the panel, by default (12, 6).
+            use_blit: Whether to use blitting for rendering, by default False.
         """
         plt.ion()
         self.fig = plt.figure(figsize=figsize)
@@ -40,46 +31,34 @@ class Panel(ABC):
 
     @abstractmethod
     def add_data(self, *args: Any, **kwargs: Any) -> None:
-        """
-        Interface method for adding data to the panel components.
-        """
+        """Interface method for adding data to the panel components."""
         pass
 
     @abstractmethod
     def update_plots(self) -> None:
-        """
-        Update the plots within the panel.
-        """
+        """Update the plots within the panel."""
         pass
 
     @abstractmethod
     def update_views(self, *args: Any, **kwargs: Any) -> None:
-        """
-        Interface method for updating the views within the panel.
-        """
+        """Interface method for updating the views within the panel."""
         pass
 
     def add_components(self, components: List[PanelComponent]) -> None:
-        """
-        Add components to the panel.
+        """Add components to the panel.
 
-        Parameters
-        ----------
-        components : List[PanelComponent]
-            List of components to add.
+        Args:
+            components: List of components to add.
         """
         for component in components:
             self.components.append(component)
             component.use_blit = self.use_blit
 
     def update(self, *args, pause: float = 0.01, **kwargs: Any) -> None:
-        """
-        Update the panel by updating views and plots.
+        """Update the panel by updating views and plots.
 
-        Parameters
-        ----------
-        pause : float, optional
-            Time in seconds to pause the plot update, by default 0.01
+        Args:
+            pause: Time in seconds to pause the plot update, by default 0.01
         """
         self.update_views(*args, **kwargs)
         self.update_plots()

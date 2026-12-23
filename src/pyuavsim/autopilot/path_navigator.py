@@ -10,17 +10,13 @@ from pyuavsim.autopilot.route_manager import RouteManager
 
 @dataclass
 class PathNavCommand:
-    """
-    Data structure for holding path navigation output commands.
+    """Data structure for holding path navigation output commands.
 
-    Attributes
-    ----------
-    path_type : str
-        The type of path to follow ('line' or 'orbit').
-    path_params : BasePathParams
-        Parameters for the line or orbit path follower.
-    is_new_path : bool
-        Flag indicating whether the path is new or an update to an existing path.
+    Attributes:
+        path_type: The type of path to follow ('line' or 'orbit').
+        path_params: Parameters for the line or orbit path follower.
+        is_new_path: Flag indicating whether the path is new or an update to an existing
+            path.
     """
     path_type: str = None  # 'line' or 'orbit'
     path_params: BasePathParams = None
@@ -32,22 +28,16 @@ class PathNavCommand:
         self.is_new_path = True
 
 class PathNavigator(ABC):
-    """
-    Abstract base class for path navigators that provide guidance for different path following strategies.
-    """
+    """Base class for guidance using different path-following strategies."""
 
     def __init__(
         self, config: AutopilotConfig, route_manager: RouteManager = None
     ) -> None:
-        """
-        Initialize the path navigator with configuration and waypoints manager.
+        """Initialize the path navigator with configuration and waypoints manager.
 
-        Parameters
-        ----------
-        config : AutopilotConfig
-            Configuration parameters for the autopilot.
-        route_manager : RouteManager, optional
-            Manager for handling waypoint navigation, by default None
+        Args:
+            config: Configuration parameters for the autopilot.
+            route_manager: Manager for handling waypoint navigation, by default None
         """
         self.config = config
         self.route_manager = route_manager or RouteManager(config)
@@ -56,47 +46,35 @@ class PathNavigator(ABC):
 
     @abstractmethod
     def navigate_path(self, pos_ned: np.ndarray, course: float) -> PathNavCommand:
-        """
-        Navigate and provide guidance for a specific path navigating strategy.
+        """Navigate and provide guidance for a specific path navigating strategy.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            The current position of the vehicle in NED (North-East-Down) coordinates.
-        course : float
-            The current heading/course angle of the vehicle.
+        Args:
+            pos_ned: The current position of the vehicle in NED (North-East-Down)
+                coordinates.
+            course: The current heading/course angle of the vehicle.
 
-        Returns
-        -------
-        PathCommand
+        Returns:
         """
         pass
 
 
 class LinePathNavigator(PathNavigator):
-    """
-    Path navigator for line paths between waypoints.
-    """
+    """Path navigator for line paths between waypoints."""
 
     def navigate_path(self, pos_ned: np.ndarray, course: float = None) -> PathNavCommand:
-        """
-        Provide guidance for following a line path between waypoints.
+        """Provide guidance for following a line path between waypoints.
 
         This method calculates the guidance values for the vehicle to follow a line path
         between waypoints. It updates the target waypoint if the vehicle has reached the
         current target waypoint. For the last waypoint, it uses the direction of the line
         segment to provide guidance.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            The current position of the vehicle in NED (North-East-Down) coordinates.
-        course : float <-- NOT USED!
-            The current heading/course angle of the vehicle.
+        Args:
+            pos_ned: The current position of the vehicle in NED (North-East-Down)
+                coordinates.
+            course: The current heading/course angle of the vehicle.
 
-        Returns
-        -------
-        PathCommand
+        Returns:
         """
         wp0, wp1, wp2 = self.route_manager.get_path_waypoints()
         q01 = (wp1 - wp0) / np.linalg.norm((wp1 - wp0))  # wp0 to wp1 direction
@@ -130,23 +108,18 @@ class FilletPathNavigator(PathNavigator):
         self.on_fillet = False
 
     def navigate_path(self, pos_ned: np.ndarray, course: float = None) -> PathNavCommand:
-        """
-        Navigate and provide guidance for fillet path following.
+        """Navigate and provide guidance for fillet path following.
 
         This method is a placeholder for managing and providing guidance for fillet
         paths. The fillet paths involve transitions between straight line segments with
         curved segments.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            The current position of the vehicle in NED (North-East-Down) coordinates.
-        course : float <-- NOT USED!
-            The current heading/course angle of the vehicle.
+        Args:
+            pos_ned: The current position of the vehicle in NED (North-East-Down)
+                coordinates.
+            course: The current heading/course angle of the vehicle.
 
-        Returns
-        -------
-        PathCommand
+        Returns:
         """
         # TODO: test fillet paths
 

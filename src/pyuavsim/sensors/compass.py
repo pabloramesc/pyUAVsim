@@ -9,15 +9,12 @@ from pyuavsim.sensors.sensor import Sensor, SensorParams
 
 @dataclass
 class CompassParams(SensorParams):
-    """
-    Digital compass configuration handler, children of `SensorParams`
+    """Digital compass configuration handler, children of `SensorParams`
 
-    Attributes
-    ----------
-    bias : float, optional
-        Constant bias added to the compass reading (in degrees). Default is 0.5.
-    accuracy : float, optional
-        Standard deviation of the Gaussian noise added to the compass reading (in degrees). Default is 3.0.
+    Attributes:
+        bias: Constant bias added to the compass reading (in degrees). Default is 0.5.
+        accuracy: Standard deviation of the Gaussian noise added to the compass reading
+            (in degrees). Default is 3.0.
     """
 
     sample_rate: float = 8.0  # Hz

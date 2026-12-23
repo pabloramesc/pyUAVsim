@@ -18,39 +18,25 @@ def root_locus(
     plot: bool = True,
     show: bool = True,
 ):
-    """
-    Calculate and plot the root locus for a given transfer function with adaptive gain refinement.
+    """Calculate and plot the root locus for a given transfer function with adaptive gain refinement.
 
-    Parameters
-    ----------
-    tf : TransferFunction
-        The transfer function object.
-    k : array_like, optional
-        Initial gain values for which to calculate the root locus.
-        If None, a default range from 0 to 1e12 is generated.
-    figsize : tuple, optional
-        Size of the figure (width, height).
-    xlim : tuple, optional
-        x-axis limits (xmin, xmax). If None, limits will be auto-scaled.
-    ylim : tuple, optional
-        y-axis limits (ymin, ymax). If None, limits will be auto-scaled.
-    pole_color : str, optional
-        Color for the poles in the plot.
-    zero_color : str, optional
-        Color for the zeros in the plot.
-    marker_size : int, optional
-        Size of the marker for poles and zeros.
-    plot : bool, optional
-        If True, plot the root locus. If False, just compute the values.
-    show : bool, optional
-        If True, display the plot. If False, do not show the plot.
+    Args:
+        tf: The transfer function object.
+        k: Initial gain values for which to calculate the root locus. If None, a default
+            range from 0 to 1e12 is generated.
+        figsize: Size of the figure (width, height).
+        xlim: x-axis limits (xmin, xmax). If None, limits will be auto-scaled.
+        ylim: y-axis limits (ymin, ymax). If None, limits will be auto-scaled.
+        pole_color: Color for the poles in the plot.
+        zero_color: Color for the zeros in the plot.
+        marker_size: Size of the marker for poles and zeros.
+        plot: If True, plot the root locus. If False, just compute the values.
+        show: If True, display the plot. If False, do not show the plot.
 
-    Returns
-    -------
-    np.ndarray
-        2D array containing the calculated poles for each gain value.
-    np.ndarray
-        The corresponding refined gain values.
+    Returns:
+        A tuple containing:
+            - 2D array containing the calculated poles for each gain value.
+            - The corresponding refined gain values.
     """
     # Set initial gain values if not provided
     if k is None:
@@ -77,9 +63,7 @@ def root_locus(
 def _compute_axis_limits(
     poles: ArrayLike, zeros: ArrayLike, xlim: tuple, ylim: tuple
 ) -> tuple:
-    """
-    Compute the default axis limits for the root locus plot if not provided.
-    """
+    """Compute the default axis limits for the root locus plot if not provided."""
     all_points = np.concatenate((poles, zeros, np.zeros(1)))
 
     real_range = np.ptp(np.real(all_points))
@@ -98,9 +82,7 @@ def _compute_axis_limits(
 
 
 def _calculate_roots(tf: TransferFunction, gain: float) -> np.ndarray:
-    """
-    Calculate the roots of the characteristic equation for a given gain.
-    """
+    """Calculate the roots of the characteristic equation for a given gain."""
     char_poly = np.polyadd(tf.den, gain * tf.num)
     return np.roots(char_poly)
 
@@ -114,9 +96,7 @@ def _refine_gains_and_poles(
     max_iterations: int = 10000,
     refine_threshold: float = 0.01,
 ) -> tuple:
-    """
-    Refine gain values and poles for better root locus accuracy.
-    """
+    """Refine gain values and poles for better root locus accuracy."""
     refined_gains = list(gains)
     refined_poles = list(poles)
     refine_index = 1
@@ -161,9 +141,7 @@ def _refine_gains_and_poles(
 def _plot_root_locus(
     tf, poles, xlim, ylim, pole_color, zero_color, marker_size, figsize, show
 ):
-    """
-    Plot the root locus based on the refined poles and gains.
-    """
+    """Plot the root locus based on the refined poles and gains."""
     plt.figure(figsize=figsize)
 
     poles = np.array(poles)
@@ -202,9 +180,7 @@ def _plot_root_locus(
 
 
 def _get_roots_in_bounds(roots: ArrayLike, xlim: tuple, ylim: tuple) -> np.ndarray:
-    """
-    Return each root which is inside the specified x and y limits.
-    """
+    """Return each root which is inside the specified x and y limits."""
     real_in_bounds = (np.real(roots) >= xlim[0]) & (np.real(roots) <= xlim[1])
     imag_in_bounds = (np.imag(roots) >= ylim[0]) & (np.imag(roots) <= ylim[1])
     return np.array(roots)[real_in_bounds & imag_in_bounds]

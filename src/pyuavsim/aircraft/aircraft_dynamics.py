@@ -24,29 +24,23 @@ class AircraftDynamics:
         x0: np.ndarray | None = None,
         delta0: np.ndarray | None = None,
     ) -> None:
-        """
-        Initialize the AircraftDynamics class.
+        """Initialize the AircraftDynamics class.
 
-        Parameters
-        ----------
-        dt : float
-            Time step for integration (seconds)
-        params : AirframeParameters
-            Parameters of the airframe
-        use_quat : bool, optional
-            Flag to indicate whether to use quaternions for representing orientation.
-            If True, quaternions will be used; otherwise, Euler angles will be used.
-            By default False
-        wind0 : np.ndarray, optional
-            Initial wind vector in NED frame (3-size array: wn, we, wd in m/s), by default np.zeros(3)
-        x0 : np.ndarray, optional
-            Initial state vector.
-            The structure of this array depends on the orientation representation selected by `use_quat`:
-            If euler angles are used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r]
-            If quaternions are used, the array contains 13 elements: [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]
-            By default None
-        delta0 : np.ndarray, optional
-            Initial delta array (4 variables: delta_a, delta_e, delta_r, delta_t), by default None
+        Args:
+            dt: Time step for integration (seconds)
+            params: Parameters of the airframe
+            use_quat: Flag to indicate whether to use quaternions for representing
+                orientation. If True, quaternions will be used; otherwise, Euler angles
+                will be used. By default False
+            wind0: Initial wind vector in NED frame (3-size array: wn, we, wd in m/s),
+                by default np.zeros(3)
+            x0: Initial state vector. The structure of this array depends on the
+                orientation representation selected by `use_quat`: If euler angles are
+                used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch,
+                yaw, p, q, r] If quaternions are used, the array contains 13 elements:
+                [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r] By default None
+            delta0: Initial delta array (4 variables: delta_a, delta_e, delta_r,
+                delta_t), by default None
         """
         self.t = 0.0
         self.dt = dt
@@ -68,22 +62,18 @@ class AircraftDynamics:
         self.control_deltas.update(delta)
 
     def update(self, deltas: ControlInputs | None = None) -> AircraftState:
-        """
-        Update aircraft's state simulating the flight dynamics.
+        """Update aircraft's state simulating the flight dynamics.
+
         Firstly, forces and moments are calculated using gravity, aerodynamics and propulsion models.
         Then, numeric integration of the kinematic and dynamic equations provide the new updated state.
 
         If `deltas` parameter is provided,
         internal control deltas atribute will be updated before new state calculation.
 
-        Parameters
-        ----------
-        deltas : ControlDeltas, optional
-            Current control deltas, by default None
+        Args:
+            deltas: Current control deltas, by default None
 
-        Returns
-        -------
-        AircraftState
+        Returns:
             New updated aricraft's state
         """
         if not deltas is None:
@@ -97,19 +87,13 @@ class AircraftDynamics:
         return self.state
 
     def forces_moments(self, state: AircraftState, deltas: ControlInputs) -> np.ndarray:
-        """
-        Calcuate external forces and moments acting on the aircraft due to gravity, aerodynamics and propulsion.
+        """Calcuate external forces and moments acting on the aircraft due to gravity, aerodynamics and propulsion.
 
-        Parameters
-        ----------
-        state : AircraftState
-            Current aircraft's state
-        deltas : ControlDeltas
-            Current control deltas
+        Args:
+            state: Current aircraft's state
+            deltas: Current control deltas
 
-        Returns
-        -------
-        np.ndarray
+        Returns:
             Total external forces and moments array in body frame: [fx, fy, fx, l, m, n]
         """
         # gravity force in body frame
@@ -126,49 +110,44 @@ class AircraftDynamics:
         return ug + ua + up
 
     def kinematics_dynamics(self, x: np.ndarray, u: np.ndarray) -> np.ndarray:
-        """
-        Integrate the kinematic and dynamic equations to calculate the new state.
+        """Integrate the kinematic and dynamic equations to calculate the new state.
 
-        Parameters
-        ----------
-        x : np.ndarray
-            Aircraft's state vector.
-            The structure of this array depends on the orientation representation selected by `use_quat`:
-            If euler angles are used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r].
-            If quaternions are used, the array contains 13 elements: [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r].
-            By default None
-        u : np.ndarray.
-            6-size array with external forces and moments in body frame [fx, fy, fz, l, m, n].
+        Args:
+            x: Aircraft's state vector. The structure of this array depends on the
+                orientation representation selected by `use_quat`: If euler angles are
+                used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch,
+                yaw, p, q, r]. If quaternions are used, the array contains 13 elements:
+                [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]. By default None
+            u: 6-size array with external forces and moments in body frame [fx, fy, fz,
+                l, m, n].
 
-        Returns
-        -------
-        np.ndarray
-            12-size array with updated state after integration: [pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r].
+        Returns:
+            12-size array with updated state after integration: [pn, pe, pd, u, v, w,
+            roll, pitch, yaw, p, q, r].
 
-        Notes
-        -----
-        The aircraft's state array `x` elements:
-        - pn: Position North (meters)
-        - pe: Position East (meters)
-        - pd: Position Down (meters)
-        - u: Velocity in body frame x-direction (m/s)
-        - v: Velocity in body frame y-direction (m/s)
-        - w: Velocity in body frame z-direction (m/s)
-        - roll: Roll angle (radians)
-        - pitch: Pitch angle (radians)
-        - yaw: Yaw angle (radians)
-        - p: Roll rate (radians/s)
-        - q: Pitch rate (radians/s)
-        - r: Yaw rate (radians/s)
-        - q0, q1, q2, q3: Quaternions representing the aircraft's orientation
+        Notes:
+            The aircraft's state array `x` elements:
+            - pn: Position North (meters)
+            - pe: Position East (meters)
+            - pd: Position Down (meters)
+            - u: Velocity in body frame x-direction (m/s)
+            - v: Velocity in body frame y-direction (m/s)
+            - w: Velocity in body frame z-direction (m/s)
+            - roll: Roll angle (radians)
+            - pitch: Pitch angle (radians)
+            - yaw: Yaw angle (radians)
+            - p: Roll rate (radians/s)
+            - q: Pitch rate (radians/s)
+            - r: Yaw rate (radians/s)
+            - q0, q1, q2, q3: Quaternions representing the aircraft's orientation
 
-        The external forces and moments array `u` elements:
-        - fx: External force in body frame x-direction (N)
-        - fy: External force in body frame y-direction (N)
-        - fz: External force in body frame z-direction (N)
-        - l: External moment around body x-axis (Nm)
-        - m: External moment around body y-axis (Nm)
-        - n: External moment around body z-axis (Nm)
+            The external forces and moments array `u` elements:
+            - fx: External force in body frame x-direction (N)
+            - fy: External force in body frame y-direction (N)
+            - fz: External force in body frame z-direction (N)
+            - l: External moment around body x-axis (Nm)
+            - m: External moment around body y-axis (Nm)
+            - n: External moment around body z-axis (Nm)
         """
         func = lambda t, y: self.state_derivatives(y, u)
         dx = rk4(func, self.t, x, self.dt)
@@ -180,49 +159,42 @@ class AircraftDynamics:
         return x2
 
     def state_derivatives(self, x: np.ndarray, u: np.ndarray) -> np.ndarray:
-        """
-        State transition or dynamics function for numeric integration: dx/dt = f(x, u)
+        """State transition or dynamics function for numeric integration: dx/dt = f(x, u)
 
-        Parameters
-        ----------
-        x : np.ndarray
-            Aircraft's state vector.
-            The structure of this array depends on the orientation representation selected by `use_quat`:
-            If euler angles are used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r]
-            If quaternions are used, the array contains 13 elements: [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]
-            By default None
-        u : np.ndarray
-            6-size array with external forces and moments: [fx, fy, fz, l, m, n]
+        Args:
+            x: Aircraft's state vector. The structure of this array depends on the
+                orientation representation selected by `use_quat`: If euler angles are
+                used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch,
+                yaw, p, q, r] If quaternions are used, the array contains 13 elements:
+                [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r] By default None
+            u: 6-size array with external forces and moments: [fx, fy, fz, l, m, n]
 
-        Returns
-        -------
-        np.ndarray
+        Returns:
             12-size array with time derivative of the aircraft's state: dx/dt
 
-        Notes
-        -----
-        The aircraft's state array `x` elements:
-        - pn: Position North (meters)
-        - pe: Position East (meters)
-        - pd: Position Down (meters)
-        - u: Velocity in body frame x-direction (m/s)
-        - v: Velocity in body frame y-direction (m/s)
-        - w: Velocity in body frame z-direction (m/s)
-        - roll: Roll angle (radians)
-        - pitch: Pitch angle (radians)
-        - yaw: Yaw angle (radians)
-        - p: Roll rate (radians/s)
-        - q: Pitch rate (radians/s)
-        - r: Yaw rate (radians/s)
-        - q0, q1, q2, q3: Quaternions representing the aircraft's orientation
+        Notes:
+            The aircraft's state array `x` elements:
+            - pn: Position North (meters)
+            - pe: Position East (meters)
+            - pd: Position Down (meters)
+            - u: Velocity in body frame x-direction (m/s)
+            - v: Velocity in body frame y-direction (m/s)
+            - w: Velocity in body frame z-direction (m/s)
+            - roll: Roll angle (radians)
+            - pitch: Pitch angle (radians)
+            - yaw: Yaw angle (radians)
+            - p: Roll rate (radians/s)
+            - q: Pitch rate (radians/s)
+            - r: Yaw rate (radians/s)
+            - q0, q1, q2, q3: Quaternions representing the aircraft's orientation
 
-        The external forces and moments array `u` elements:
-        - fx: External force in body frame x-direction (N)
-        - fy: External force in body frame y-direction (N)
-        - fz: External force in body frame z-direction (N)
-        - l: External moment around body x-axis (Nm)
-        - m: External moment around body y-axis (Nm)
-        - n: External moment around body z-axis (Nm)
+            The external forces and moments array `u` elements:
+            - fx: External force in body frame x-direction (N)
+            - fy: External force in body frame y-direction (N)
+            - fz: External force in body frame z-direction (N)
+            - l: External moment around body x-axis (Nm)
+            - m: External moment around body y-axis (Nm)
+            - n: External moment around body z-axis (Nm)
         """
         if self.use_quat:
             return self._state_derivatives_quat(x, u)
@@ -230,19 +202,14 @@ class AircraftDynamics:
             return self._state_derivatives_euler(x, u)
 
     def _state_derivatives_quat(self, x: np.ndarray, u: np.ndarray) -> np.ndarray:
-        """
-        State transition function for quaternion representation of attitude.
+        """State transition function for quaternion representation of attitude.
 
-        Parameters
-        ----------
-        x : np.ndarray
-            13-size array with aircraft's state vector: [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]
-        u : np.ndarray
-            6-size array with external forces and moments: [fx, fy, fz, l, m, n]
+        Args:
+            x: 13-size array with aircraft's state vector: [pn, pe, pd, u, v, w, q0, q1,
+                q2, q3, p, q, r]
+            u: 6-size array with external forces and moments: [fx, fy, fz, l, m, n]
 
-        Returns
-        -------
-        np.ndarray
+        Returns:
             13-size array with time derivative of the aircraft's state: dx/dt
         """
         x_dot = np.zeros(13)
@@ -278,19 +245,14 @@ class AircraftDynamics:
         return x_dot
 
     def _state_derivatives_euler(self, x: np.ndarray, u: np.ndarray) -> np.ndarray:
-        """
-        State transition function for euler angles representation of attitude.
+        """State transition function for euler angles representation of attitude.
 
-        Parameters
-        ----------
-        x : np.ndarray
-            12-size array with aircraft's state vector: [pn, pe, pd, u, v, w, roll, yaw, pitch, p, q, r]
-        u : np.ndarray
-            6-size array with external forces and moments: [fx, fy, fz, l, m, n]
+        Args:
+            x: 12-size array with aircraft's state vector: [pn, pe, pd, u, v, w, roll,
+                yaw, pitch, p, q, r]
+            u: 6-size array with external forces and moments: [fx, fy, fz, l, m, n]
 
-        Returns
-        -------
-        np.ndarray
+        Returns:
             12-size array with time derivative of the aircraft's state: dx/dt
         """
         x_dot = np.zeros(12)
@@ -333,29 +295,21 @@ class AircraftDynamics:
         update: bool = True,
         verbose: bool = True,
     ) -> tuple[np.ndarray, np.ndarray]:
-        """
-        Calculate the trimmed states and deltas for the trim conditions,
-        such that the aircraft maintains a steady flight.
+        """Calculate the state and control inputs for steady flight.
 
         If `update` is True, the internal `state` and `deltas` of the aircraft are updated
         with the computed trim values.
 
-        Parameters
-        ----------
-        Va : float
-            The trim airspeed value in m/s
-        gamma : float, optional
-            The trim path angle in radians, by default 0.0
-        R_orb : float, optional
-            The trim orbit radius in meters, by default np.inf
-        update : bool, optional
-            To update internal state and deltas with calculated trim,
-            by default True
+        Args:
+            Va: The trim airspeed value in m/s
+            gamma: The trim path angle in radians, by default 0.0
+            R_orb: The trim orbit radius in meters, by default np.inf
+            update: To update internal state and deltas with calculated trim, by default
+                True
 
-        Returns
-        -------
-        tuple[ndarray, ndarray]
-            The trimmed aircraft's state `x_trim` and trimmed control deltas `delta_trim`
+        Returns:
+            The trimmed aircraft's state `x_trim` and trimmed control deltas
+            `delta_trim`
         """
         if verbose:
             print("Calculating trim states and deltas...")

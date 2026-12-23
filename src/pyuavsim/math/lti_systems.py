@@ -7,40 +7,30 @@ from numpy.typing import ArrayLike
 
 
 def normalize_tf(num: ArrayLike, den: ArrayLike) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Normalize the transfer function by making the leading coefficient of the
-    denominator equal to 1.
+    """Normalize the transfer function to a leading denominator coefficient of 1.
 
     This function trims leading zeros from both the numerator and denominator
     coefficients and checks if denominator polynomial is empty.
 
-    Parameters
-    ----------
-    num : array_like
-        1D array-like object representing the coefficients of the numerator
-        polynomial in descending order of degree.
-    den : array_like
-        1D array-like object representing the coefficients of the denominator
-        polynomial in descending order of degree.
+    Args:
+        num: 1D array-like object representing the coefficients of the numerator
+            polynomial in descending order of degree.
+        den: 1D array-like object representing the coefficients of the denominator
+            polynomial in descending order of degree.
 
-    Returns
-    -------
-    num : np.ndarray
-        The normalized numerator coefficients as a 1-D array.
-    den : np.ndarray
-        The normalized denominator coefficients as a 1-D array.
+    Returns:
+        A tuple containing:
+            - num: The normalized numerator coefficients as a 1-D array.
+            - den: The normalized denominator coefficients as a 1-D array.
 
-    Raises
-    ------
-    ValueError
-        If the denominator polynomial is empty.
+    Raises:
+        ValueError: If the denominator polynomial is empty.
 
-    Examples
-    --------
-    >>> num = [1, 5]
-    >>> den = [2, -3, 1]
-    >>> normalize_tf(num, den)
-    (array([0.5, 2.5]), array([ 1. , -1.5,  0.5]))
+    Examples:
+        >>> num = [1, 5]
+        >>> den = [2, -3, 1]
+        >>> normalize_tf(num, den)
+        (array([0.5, 2.5]), array([ 1. , -1.5,  0.5]))
     """
     _num = np.array(np.trim_zeros(num, "f"))
     _den = np.array(np.trim_zeros(den, "f"))
@@ -58,53 +48,42 @@ def normalize_tf(num: ArrayLike, den: ArrayLike) -> Tuple[np.ndarray, np.ndarray
 def tf2ccf(
     num: ArrayLike, den: ArrayLike
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """
-    Convert a transfer function to state-space representation in Controllable
-    Canonical Form (CCF).
+    """Convert a transfer function to controllable canonical form (CCF).
 
-    Parameters
-    ----------
-    num : array_like
-        1D array-like object representing the coefficients of the numerator
-        polynomial in descending order of degree.
-    den : array_like
-        1D array-like object representing the coefficients of the denominator
-        polynomial in descending order of degree.
+    Args:
+        num: 1D array-like object representing the coefficients of the numerator
+            polynomial in descending order of degree.
+        den: 1D array-like object representing the coefficients of the denominator
+            polynomial in descending order of degree.
 
-    Returns
-    -------
-    A : np.ndarray
-        N-by-N state matrix (system dynamics matrix),
-        where N is the order of the system.
-    B : np.ndarray
-        N-by-1 input matrix.
-    C : np.ndarray
-        1-by-N output matrix.
-    D : np.ndarray
-        1-by-1 feedthrough matrix.
+    Returns:
+        A tuple containing:
+            - A: N-by-N state matrix (system dynamics matrix), where N is the order of
+                the system.
+            - B: N-by-1 input matrix.
+            - C: 1-by-N output matrix.
+            - D: 1-by-1 feedthrough matrix.
 
-    Notes
-    -----
-    In Controllable Canonical Form (CCF), the input matrix directly influences
-    the states of the system. This representation is useful for controller
-    design and analysis, as it highlights the controllability properties of the
-    system.
+    Notes:
+        In Controllable Canonical Form (CCF), the input matrix directly influences
+        the states of the system. This representation is useful for controller
+        design and analysis, as it highlights the controllability properties of the
+        system.
 
-    Examples
-    --------
-    >>> num = [1, 5]
-    >>> den = [2, -3, 1]
-    >>> A, B, C, D = tf2ccf(num, den)
-    >>> A
-    array([[ 0. ,  1. ],
-        [-0.5,  1.5]])
-    >>> B
-    array([[0.],
-        [1.]])
-    >>> C
-    array([[2.5, 0.5]])
-    >>> D
-    array([[0.]])
+    Examples:
+        >>> num = [1, 5]
+        >>> den = [2, -3, 1]
+        >>> A, B, C, D = tf2ccf(num, den)
+        >>> A
+        array([[ 0. ,  1. ],
+            [-0.5,  1.5]])
+        >>> B
+        array([[0.],
+            [1.]])
+        >>> C
+        array([[2.5, 0.5]])
+        >>> D
+        array([[0.]])
     """
     _num, _den = normalize_tf(num, den)
 
@@ -139,53 +118,42 @@ def tf2ccf(
 def tf2ocf(
     num: ArrayLike, den: ArrayLike
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """
-    Convert a transfer function to state-space representation in Observable
-    Canonical Form (OCF).
+    """Convert a transfer function to observable canonical form (OCF).
 
-    Parameters
-    ----------
-    num : array_like
-        1D array-like object representing the coefficients of the numerator
-        polynomial in descending order of degree.
-    den : array_like
-        1D array-like object representing the coefficients of the denominator
-        polynomial in descending order of degree.
+    Args:
+        num: 1D array-like object representing the coefficients of the numerator
+            polynomial in descending order of degree.
+        den: 1D array-like object representing the coefficients of the denominator
+            polynomial in descending order of degree.
 
-    Returns
-    -------
-    A : np.ndarray
-        N-by-N state matrix (system dynamics matrix),
-        where N is the order of the system.
-    B : np.ndarray
-        N-by-1 input matrix.
-    C : np.ndarray
-        1-by-N output matrix.
-    D : np.ndarray
-        1-by-1 feedthrough matrix.
+    Returns:
+        A tuple containing:
+            - A: N-by-N state matrix (system dynamics matrix), where N is the order of
+                the system.
+            - B: N-by-1 input matrix.
+            - C: 1-by-N output matrix.
+            - D: 1-by-1 feedthrough matrix.
 
-    Notes
-    -----
-    In Observable Canonical Form (OCF), the system's states are observable
-    from the output. This means that the output can provide information about
-    the internal states of the system. The OCF representation is particularly
-    useful for observer design and state estimation.
+    Notes:
+        In Observable Canonical Form (OCF), the system's states are observable
+        from the output. This means that the output can provide information about
+        the internal states of the system. The OCF representation is particularly
+        useful for observer design and state estimation.
 
-    Examples
-    --------
-    >>> num = [1, 5]
-    >>> den = [2, -3, 1]
-    >>> A, B, C, D = tf2ocf(num, den)
-    >>> A
-    array([[ 0. , -0.5],
-        [ 1. ,  1.5]])
-    >>> B
-    array([[2.5],
-        [0.5]])
-    >>> C
-    array([[0., 1.]])
-    >>> D
-    array([[0.]])
+    Examples:
+        >>> num = [1, 5]
+        >>> den = [2, -3, 1]
+        >>> A, B, C, D = tf2ocf(num, den)
+        >>> A
+        array([[ 0. , -0.5],
+            [ 1. ,  1.5]])
+        >>> B
+        array([[2.5],
+            [0.5]])
+        >>> C
+        array([[0., 1.]])
+        >>> D
+        array([[0.]])
     """
     _num, _den = normalize_tf(num, den)
 
@@ -220,54 +188,40 @@ def tf2ocf(
 def tf2ss(
     num: ArrayLike, den: ArrayLike, form: str = "ccf"
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """
-    Convert a transfer function to state-space representation in either
-    Controllable Canonical Form (CCF) or Observable Canonical Form (OCF).
+    """Convert a transfer function to controllable or observable canonical form.
 
-    Parameters
-    ----------
-    num : array_like
-        1D array-like object representing the coefficients of the numerator
-        polynomial in descending order of degree.
-    den : array_like
-        1D array-like object representing the coefficients of the denominator
-        polynomial in descending order of degree.
-    form : str, optional
-        The desired canonical form, either 'ccf' or 'ocf' (default is 'ccf').
+    Args:
+        num: 1D array-like object representing the coefficients of the numerator
+            polynomial in descending order of degree.
+        den: 1D array-like object representing the coefficients of the denominator
+            polynomial in descending order of degree.
+        form: The desired canonical form, either 'ccf' or 'ocf' (default is 'ccf').
 
+    Returns:
+        A tuple containing:
+            - A: N-by-N state matrix (system dynamics matrix), where N is the order of
+                the system.
+            - B: N-by-1 input matrix.
+            - C: 1-by-N output matrix.
+            - D: 1-by-1 feedthrough matrix.
 
-    Returns
-    -------
-    A : np.ndarray
-        N-by-N state matrix (system dynamics matrix),
-        where N is the order of the system.
-    B : np.ndarray
-        N-by-1 input matrix.
-    C : np.ndarray
-        1-by-N output matrix.
-    D : np.ndarray
-        1-by-1 feedthrough matrix.
+    Raises:
+        ValueError: If the form parameter is not valid (i.e., not 'ccf' or 'ocf').
 
-    Raises
-    ------
-    ValueError
-        If the form parameter is not valid (i.e., not 'ccf' or 'ocf').
-
-    Examples
-    --------
-    >>> num = [1, 5]
-    >>> den = [2, -3, 1]
-    >>> A, B, C, D = tf2ss(num, den)
-    >>> A
-    array([[ 0. ,  1. ],
-        [-0.5,  1.5]])
-    >>> B
-    array([[0.],
-        [1.]])
-    >>> C
-    array([[2.5, 0.5]])
-    >>> D
-    array([[0.]])
+    Examples:
+        >>> num = [1, 5]
+        >>> den = [2, -3, 1]
+        >>> A, B, C, D = tf2ss(num, den)
+        >>> A
+        array([[ 0. ,  1. ],
+            [-0.5,  1.5]])
+        >>> B
+        array([[0.],
+            [1.]])
+        >>> C
+        array([[2.5, 0.5]])
+        >>> D
+        array([[0.]])
     """
     if form == "ccf":
         return tf2ccf(num, den)
@@ -278,39 +232,30 @@ def tf2ss(
 
 
 def tf2zpk(num: ArrayLike, den: ArrayLike) -> Tuple[np.ndarray, np.ndarray, float]:
-    """
-    Convert a transfer function to zero-pole-gain (ZPK) representation.
+    """Convert a transfer function to zero-pole-gain (ZPK) representation.
 
-    Parameters
-    ----------
-    num : array_like
-        1D array-like object representing the coefficients of the numerator
-        polynomial in descending order of degree.
-    den : array_like
-        1D array-like object representing the coefficients of the denominator
-        polynomial in descending order of degree.
+    Args:
+        num: 1D array-like object representing the coefficients of the numerator
+            polynomial in descending order of degree.
+        den: 1D array-like object representing the coefficients of the denominator
+            polynomial in descending order of degree.
 
-    Returns
-    -------
-    zeros : np.ndarray
-        1D array containing the zeros of the transfer function.
-    poles : np.ndarray
-        1D array containing the poles of the transfer function.
-    gain : float
-        The gain of the transfer function.
+    Returns:
+        A tuple containing:
+            - zeros: 1D array containing the zeros of the transfer function.
+            - poles: 1D array containing the poles of the transfer function.
+            - gain: The gain of the transfer function.
 
-    Notes
-    -----
-    The zeros are the roots of the numerator polynomial, and the poles are the
-    roots of the denominator polynomial. The gain is the constant factor that
-    relates the output to the input at steady state.
+    Notes:
+        The zeros are the roots of the numerator polynomial, and the poles are the
+        roots of the denominator polynomial. The gain is the constant factor that
+        relates the output to the input at steady state.
 
-    Examples
-    --------
-    >>> num = np.array([1, 5])
-    >>> den = np.array([2, -3, 1])
-    >>> tf2zpk(num, den)
-    (array([-5.]), array([1. , 0.5]), np.float64(0.5))
+    Examples:
+        >>> num = np.array([1, 5])
+        >>> den = np.array([2, -3, 1])
+        >>> tf2zpk(num, den)
+        (array([-5.]), array([1. , 0.5]), np.float64(0.5))
     """
     _num, _den = normalize_tf(num, den)
 
@@ -324,40 +269,31 @@ def tf2zpk(num: ArrayLike, den: ArrayLike) -> Tuple[np.ndarray, np.ndarray, floa
 def zpk2tf(
     zeros: ArrayLike, poles: ArrayLike, gain: float
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Convert zero-pole-gain (ZPK) representation to a transfer function.
+    """Convert zero-pole-gain (ZPK) representation to a transfer function.
 
-    Parameters
-    ----------
-    zeros : array_like
-        1D array-like object representing the zeros of the transfer function.
-    poles : array_like
-        1D array-like object representing the poles of the transfer function.
-    gain : float
-        The gain of the transfer function.
+    Args:
+        zeros: 1D array-like object representing the zeros of the transfer function.
+        poles: 1D array-like object representing the poles of the transfer function.
+        gain: The gain of the transfer function.
 
-    Returns
-    -------
-    num : np.ndarray
-        1D array containing the coefficients of the numerator polynomial in
-        descending order of degree.
-    den : np.ndarray
-        1D array containing the coefficients of the denominator polynomial in
-        descending order of degree.
+    Returns:
+        A tuple containing:
+            - num: 1D array containing the coefficients of the numerator polynomial in
+                descending order of degree.
+            - den: 1D array containing the coefficients of the denominator polynomial in
+                descending order of degree.
 
-    Notes
-    -----
-    The transfer function is constructed by multiplying the factors
-    corresponding to the zeros and poles, scaled by the gain. This can be
-    useful for control design and analysis.
+    Notes:
+        The transfer function is constructed by multiplying the factors
+        corresponding to the zeros and poles, scaled by the gain. This can be
+        useful for control design and analysis.
 
-    Examples
-    --------
-    >>> zeros = [-5]
-    >>> poles = [1, 0.5]
-    >>> gain = 0.5
-    >>> zpk2tf(zeros, poles, gain)
-    (array([0.5, 2.5]), array([ 1. , -1.5,  0.5]))
+    Examples:
+        >>> zeros = [-5]
+        >>> poles = [1, 0.5]
+        >>> gain = 0.5
+        >>> zpk2tf(zeros, poles, gain)
+        (array([0.5, 2.5]), array([ 1. , -1.5,  0.5]))
     """
     num = gain * np.poly(zeros)
     den = np.poly(poles)

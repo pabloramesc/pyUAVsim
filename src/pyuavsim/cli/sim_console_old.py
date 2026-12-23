@@ -21,19 +21,14 @@ from pyuavsim.utils.readable import seconds_to_dhms, seconds_to_hhmmss
 
 
 class SimConsoleOld:
-    """
-    A class to handle the display of simulation data using the Rich library.
+    """A class to handle the display of simulation data using the Rich library.
 
-    Attributes
-    ----------
-    console : Console
-        An instance of the Rich Console class used for printing output.
+    Attributes:
+        console: An instance of the Rich Console class used for printing output.
     """
 
     def __init__(self) -> None:
-        """
-        Initializes the SimConsole with a Rich Console instance.
-        """
+        """Initializes the SimConsole with a Rich Console instance."""
         self.console = Console()
 
     def clear(self) -> None:
@@ -47,26 +42,18 @@ class SimConsoleOld:
         k_sim: int = None,
         style="simple",
     ) -> None:
-        """
-        Prints the simulation and real time, along with the time step and iteration count if provided.
+        """Prints the simulation and real time, along with the time step and iteration count if provided.
 
-        Parameters
-        ----------
-        t_sim : float
-            The current simulation time in seconds.
-        t_real : float
-            The current real time in seconds.
-        dt_sim : float, optional
-            The time step of the simulation in seconds (default is None).
-        k_sim : int, optional
-            The current iteration count of the simulation (default is None).
-        style : str, optional
-            The style of output, either 'simple' or 'table' (default is 'simple').
+        Args:
+            t_sim: The current simulation time in seconds.
+            t_real: The current real time in seconds.
+            dt_sim: The time step of the simulation in seconds (default is None).
+            k_sim: The current iteration count of the simulation (default is None).
+            style: The style of output, either 'simple' or 'table' (default is
+                'simple').
 
-        Raises
-        ------
-        ValueError
-            If the style is not 'simple' or 'table'.
+        Raises:
+            ValueError: If the style is not 'simple' or 'table'.
         """
         if style == "simple":
             self._print_time_simple(t_sim, t_real, dt_sim, k_sim)
@@ -78,20 +65,15 @@ class SimConsoleOld:
             )
 
     def print_control_deltas(self, deltas: ControlInputs, style="simple") -> None:
-        """
-        Prints the control deltas for the aircraft.
+        """Prints the control deltas for the aircraft.
 
-        Parameters
-        ----------
-        deltas : ControlDeltas
-            An instance of the ControlDeltas class containing control inputs.
-        style : str, optional
-            The style of output, either 'simple' or 'table' (default is 'simple').
+        Args:
+            deltas: An instance of the ControlDeltas class containing control inputs.
+            style: The style of output, either 'simple' or 'table' (default is
+                'simple').
 
-        Raises
-        ------
-        ValueError
-            If the style is not 'simple' or 'table'.
+        Raises:
+            ValueError: If the style is not 'simple' or 'table'.
         """
         if style == "simple":
             self._print_control_deltas_simple(deltas)
@@ -103,20 +85,16 @@ class SimConsoleOld:
             )
 
     def print_aircraft_state(self, state: AircraftState, style="simple") -> None:
-        """
-        Prints the state of the aircraft in the specified style.
+        """Prints the state of the aircraft in the specified style.
 
-        Parameters
-        ----------
-        state : AircraftState
-            An instance of the AircraftState class representing the current state of the aircraft.
-        style : str, optional
-            The style of output, either 'simple' or 'table' (default is 'simple').
+        Args:
+            state: An instance of the AircraftState class representing the current state
+                of the aircraft.
+            style: The style of output, either 'simple' or 'table' (default is
+                'simple').
 
-        Raises
-        ------
-        ValueError
-            If the style is not 'simple' or 'table'.
+        Raises:
+            ValueError: If the style is not 'simple' or 'table'.
         """
         if style == "simple":
             self._print_aircraft_state_simple(state)
@@ -128,20 +106,16 @@ class SimConsoleOld:
             )
 
     def print_autopilot_status(self, status: AutopilotStatus, style="simple") -> None:
-        """
-        Prints the current status of the autopilot.
+        """Prints the current status of the autopilot.
 
-        Parameters
-        ----------
-        status : AutopilotStatus
-            An instance of the AutopilotStatus class representing the current autopilot status.
-        style : str, optional
-            The style of output, either 'simple' or 'table' (default is 'simple').
+        Args:
+            status: An instance of the AutopilotStatus class representing the current
+                autopilot status.
+            style: The style of output, either 'simple' or 'table' (default is
+                'simple').
 
-        Raises
-        ------
-        ValueError
-            If the style is not 'simple' or 'table'.
+        Raises:
+            ValueError: If the style is not 'simple' or 'table'.
         """
         if style == "simple":
             self._print_autopilot_status_simple(status)

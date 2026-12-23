@@ -6,19 +6,13 @@ import numpy as np
 def jacobian(func: callable, x0: np.ndarray, eps: float = 1e-6) -> np.ndarray:
     """Calculate the Jacobian matrix of the function `func` at the point `x0`.
 
-    Parameters
-    ----------
-    func : callable
-        A function that takes an n-size array and returns and m-size array
-    x0 : np.ndarray
-        A n-size array with the coordinates of the point at which to compute
-        the Jacobian
-    eps : float, optional
-        The finite difference step size, by default 1e-6
+    Args:
+        func: A function that takes an n-size array and returns and m-size array
+        x0: A n-size array with the coordinates of the point at which to compute the
+            Jacobian
+        eps: The finite difference step size, by default 1e-6
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         The Jacobian as m-by-n matrix
     """
     f0 = func(x0)

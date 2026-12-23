@@ -46,27 +46,18 @@ WAYPOINT_ACTION_PARAM_TYPES: Dict[str, List[type]] = {
 
 
 class Waypoint:
-    """
-    Represents a waypoint with position (pn, pe, h) and an optional action.
+    """Represents a waypoint with position (pn, pe, h) and an optional action.
 
-    Attributes
-    ----------
-    id : int
-        The unique ID of the waypoint.
-    pn : float
-        North coordinate of the waypoint.
-    pe : float
-        East coordinate of the waypoint.
-    h : float
-        Altitude of the waypoint.
-    ned_coords : np.ndarray
-        NED (North, East, Down) coordinates of the waypoint.
-    action : WaypointAction
-        The action associated with this waypoint, if any.
-    action_code : str
-            Code representing the action to be performed at this waypoint. Default is None.
-    params : tuple
-        Parameters for the specified action.
+    Attributes:
+        id: The unique ID of the waypoint.
+        pn: North coordinate of the waypoint.
+        pe: East coordinate of the waypoint.
+        h: Altitude of the waypoint.
+        ned_coords: NED (North, East, Down) coordinates of the waypoint.
+        action: The action associated with this waypoint, if any.
+        action_code: Code representing the action to be performed at this waypoint.
+            Default is None.
+        params: Parameters for the specified action.
     """
 
     def __init__(
@@ -78,23 +69,16 @@ class Waypoint:
         action_code: str = None,
         *params,
     ) -> None:
-        """
-        Initializes a Waypoint object with position and optional action.
+        """Initializes a Waypoint object with position and optional action.
 
-        Parameters
-        ----------
-        id : int
-            Unique identifier for the waypoint.
-        pn : float
-            North position of the waypoint.
-        pe : float
-            East position of the waypoint.
-        h : float
-            Altitude of the waypoint.
-        action_code : str, optional
-            Code representing the action to be performed at this waypoint. Default is None.
-        *params : tuple
-            Parameters for the specified action.
+        Args:
+            id: Unique identifier for the waypoint.
+            pn: North position of the waypoint.
+            pe: East position of the waypoint.
+            h: Altitude of the waypoint.
+            action_code: Code representing the action to be performed at this waypoint.
+                Default is None.
+            *params: Parameters for the specified action.
         """
         self.id = id
         self.pn = pn
@@ -110,7 +94,7 @@ class Waypoint:
 
     @property
     def ned_coords(self) -> np.ndarray:
-        """3-size array with waypoint NED (North, East, Down) coordinates in meters"""
+        """3-size array with waypoint NED (North, East, Down) coordinates in meters."""
         return np.array([self.pn, self.pe, -self.h])
 
     @ned_coords.setter
@@ -141,14 +125,11 @@ class Waypoint:
 
 
 class WaypointsList:
-    """
-    Manages a collection of waypoints.
+    """Manages a collection of waypoints.
 
-    Attributes
-    ----------
-    waypoints : Dict[int, Waypoint]
-        Dictionary of waypoints, where the key is the waypoint ID
-        and the value is the Waypoint object.
+    Attributes:
+        waypoints: Dictionary of waypoints, where the key is the waypoint ID and the
+            value is the Waypoint object.
     """
 
     def __init__(self) -> None:
@@ -163,23 +144,16 @@ class WaypointsList:
         self._sort_waypoints()
 
     def get_waypoint(self, id: int) -> Waypoint:
-        """
-        Retrieves a waypoint by its ID.
+        """Retrieves a waypoint by its ID.
 
-        Parameters
-        ----------
-        id : int
-            The ID of the waypoint.
+        Args:
+            id: The ID of the waypoint.
 
-        Returns
-        -------
-        Waypoint
+        Returns:
             The waypoint with the specified ID.
 
-        Raises
-        ------
-        ValueError
-            If the waypoint with the specified ID is not found.
+        Raises:
+            ValueError: If the waypoint with the specified ID is not found.
         """
         try:
             return self.waypoints[id]
@@ -187,23 +161,16 @@ class WaypointsList:
             raise ValueError(f"Waypoint with ID {id} not found!")
         
     def get_waypoint_index(self, id: int) -> int:
-        """
-        Retrieves the index of a waypoint by its ID.
+        """Retrieves the index of a waypoint by its ID.
 
-        Parameters
-        ----------
-        id : int
-            The ID of the waypoint.
+        Args:
+            id: The ID of the waypoint.
 
-        Returns
-        -------
-        int
+        Returns:
             The index of the waypoint in the sorted list.
 
-        Raises
-        ------
-        ValueError
-            If the waypoint with the specified ID is not found.
+        Raises:
+            ValueError: If the waypoint with the specified ID is not found.
         """
         for index, wp in enumerate(self.sorted_waypoints):
             if wp.id == id:
@@ -211,14 +178,11 @@ class WaypointsList:
         raise ValueError(f"Waypoint with ID {id} not found!")
 
     def get_all_waypoint_coords(self) -> np.ndarray:
-        """
-        Gets the NED (North, East, Down) coordinates of all waypoints in the list.
+        """Gets the NED (North, East, Down) coordinates of all waypoints in the list.
 
-        Returns
-        -------
-        np.ndarray
-            N-by-3 size array with the NED coordinates of all waypoints,
-            where N is the number of waypoints.
+        Returns:
+            N-by-3 size array with the NED coordinates of all waypoints, where N is the
+            number of waypoints.
         """
         wps = np.zeros((self.__len__(), 3))
         for k, wp in enumerate(self.sorted_waypoints):
@@ -283,23 +247,16 @@ class WaypointsList:
 
 
 def load_waypoints_from_txt(filename: str) -> WaypointsList:
-    """
-    Loads waypoints from a text file and returns a WaypointsList object.
+    """Loads waypoints from a text file and returns a WaypointsList object.
 
-    Parameters
-    ----------
-    filename : str
-        Path to the text file containing the waypoints.
+    Args:
+        filename: Path to the text file containing the waypoints.
 
-    Returns
-    -------
-    WaypointsList
+    Returns:
         A list of waypoints loaded from the file.
 
-    Raises
-    ------
-    ValueError
-        If a waypoint line is invalid or if the action code is not valid.
+    Raises:
+        ValueError: If a waypoint line is invalid or if the action code is not valid.
     """
     wps_list = WaypointsList()
 

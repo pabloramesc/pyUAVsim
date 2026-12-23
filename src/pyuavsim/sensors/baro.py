@@ -10,19 +10,13 @@ from pyuavsim.sensors.signal import saturate
 
 @dataclass
 class BaroParams(SensorParams):
-    """
-    Absolute pressure sensor (barometer) configuration handler, children of `SensorParams`
+    """Absolute pressure sensor (barometer) configuration handler, children of `SensorParams`
 
-    Attributes
-    ----------
-    min_value : float, optional
-        The minimum measurable absolute pressure in kPa, by default 15.0
-    max_value : float, optional
-        The maximum measurable absolute pressure in kPa, by default 115.0
-    bias : float, optional
-        The constant bias in kPa, by default 0.125
-    deviation : float, optional
-        The standard deviation in kPa, by default 0.01
+    Attributes:
+        min_value: The minimum measurable absolute pressure in kPa, by default 15.0
+        max_value: The maximum measurable absolute pressure in kPa, by default 115.0
+        bias: The constant bias in kPa, by default 0.125
+        deviation: The standard deviation in kPa, by default 0.01
     """
 
     sample_rate: float = 10.0  # Hz

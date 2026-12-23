@@ -9,24 +9,17 @@ from pyuavsim.math.angles import wrap_angle_2pi
 
 @dataclass
 class GPSParams(SensorParams):
-    """
-    GPS configuration handler, children of `SensorParams`
+    """GPS configuration handler, children of `SensorParams`
 
-    Attributes
-    ----------
-    sample_rate : float
-        Sampling rate of the GPS sensor in Hz.
-    reading_delay : float
-        Delay in seconds before a GPS reading is available.
-    position_std : np.ndarray
-        Standard deviation of position noise in meters (3-element array for
-        north, east, down).
-    velocity_std : np.ndarray
-        Standard deviation of velocity noise in m/s (3-element array for
-        north, east, down).
-    time_constant : float
-        Time constant for the first-order Gauss-Markov process modeling
-        GPS position error, in seconds.
+    Attributes:
+        sample_rate: Sampling rate of the GPS sensor in Hz.
+        reading_delay: Delay in seconds before a GPS reading is available.
+        position_std: Standard deviation of position noise in meters (3-element array
+            for north, east, down).
+        velocity_std: Standard deviation of velocity noise in m/s (3-element array for
+            north, east, down).
+        time_constant: Time constant for the first-order Gauss-Markov process modeling
+            GPS position error, in seconds.
     """
 
     sample_rate: float = 1.0  # Hz

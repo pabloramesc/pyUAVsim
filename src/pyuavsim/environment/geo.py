@@ -9,22 +9,16 @@ from pyuavsim.environment.geo_constants import *
 def ned2geo(
     points_ned: np.ndarray, home_geo: tuple = DEFAULT_HOME_COORDS
 ) -> np.ndarray:
-    """
-    Convert local NED coordinates to geodetic coordinates (latitude, longitude, altitude).
+    """Convert local NED coordinates to geodetic coordinates (latitude, longitude, altitude).
 
     *IMPORTANT: Don't use this next to the poles. Calculation asumes local plane!*
 
-    Parameters
-    ----------
-    points_ned : np.ndarray
-        N by 3 array with North-East-Down coordinates in meters
-    home_geo : tuple, optional
-        3 elements tuple with geodetic coordinates of the reference point in (deg, deg, m),
-        by default DEFAULT_HOME_COORDS
+    Args:
+        points_ned: N by 3 array with North-East-Down coordinates in meters
+        home_geo: 3 elements tuple with geodetic coordinates of the reference point in
+            (deg, deg, m), by default DEFAULT_HOME_COORDS
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         N by 3 array with converted geodetic coordinates in (deg, deg, m)
     """
     points_geo = np.zeros_like(points_ned)
@@ -43,22 +37,16 @@ def ned2geo(
 def geo2ned(
     points_geo: np.ndarray, home_geo: tuple = DEFAULT_HOME_COORDS
 ) -> np.ndarray:
-    """
-    Convert geodetic coordinates (latitude, longitude, altitude) to local NED coordinates.
+    """Convert geodetic coordinates (latitude, longitude, altitude) to local NED coordinates.
 
     *IMPORTANT: Don't use this next to the poles. Calculation asumes local plane!*
 
-    Parameters
-    ----------
-    points_geo : np.ndarray
-        N by 3 array with geodetic coordinates in (deg, deg, m)
-    home_geo : tuple, optional
-        3 elements tuple with geodetic coordinates of the reference point in (deg, deg, m),
-        by default DEFAULT_HOME_COORDS
+    Args:
+        points_geo: N by 3 array with geodetic coordinates in (deg, deg, m)
+        home_geo: 3 elements tuple with geodetic coordinates of the reference point in
+            (deg, deg, m), by default DEFAULT_HOME_COORDS
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         N by 3 array with converted North-East-Down coordinates in meters
     """
     points_ned = np.zeros_like(points_geo)
@@ -75,21 +63,14 @@ def geo2ned(
 
 
 def geo_to_wgs84(lat: float, long: float, h: float = 0.0) -> np.ndarray:
-    """
-    Convert geodetic coordinates (lat, long, h) to WGS84 geocentric coordinates (X, Y, Z).
+    """Convert geodetic coordinates (lat, long, h) to WGS84 geocentric coordinates (X, Y, Z).
 
-    Parameters
-    ----------
-    lat : float
-        Latitude in deg (negative values for southern latitudes).
-    long : float
-        Longitude in deg (negative values for western latitudes).
-    h : float, optional
-        Height above WGS84 ellipsoid surface in meters, by default 0.0.
+    Args:
+        lat: Latitude in deg (negative values for southern latitudes).
+        long: Longitude in deg (negative values for western latitudes).
+        h: Height above WGS84 ellipsoid surface in meters, by default 0.0.
 
-    Returns
-    -------
-    np.ndarray
+    Returns:
         A 3-elements array with WGS84 geocentric coordinates (X, Y, Z) in meters.
     """
     a = WGS84_EQUATORIAL_RADIUS
@@ -111,26 +92,19 @@ def geo_to_wgs84(lat: float, long: float, h: float = 0.0) -> np.ndarray:
 
 
 def wgs84_to_geo(coords: np.ndarray, tol: float = 1e-3, max_iter=1000) -> tuple:
-    """
-    Convert WGS84 geocentric coordinates (X, Y, Z) to geodetic coordinates (lat, long, h).
+    """Convert WGS84 geocentric coordinates (X, Y, Z) to geodetic coordinates (lat, long, h).
 
     *Note: Computation is done by iteration!*
 
-    Parameters
-    ----------
-    coords : np.ndarray
-        A 3-element array with WGS84 geocentric coordinates (X, Y, Z) in meters.
-    tol : float, optional
-        Altitude tolerance in meters for iteration, by default 1e-3.
-    max_iter : int, optional
-        Maximum number of iterations for altitude convergence (default is 1000).
+    Args:
+        coords: A 3-element array with WGS84 geocentric coordinates (X, Y, Z) in meters.
+        tol: Altitude tolerance in meters for iteration, by default 1e-3.
+        max_iter: Maximum number of iterations for altitude convergence (default is
+            1000).
 
-    Returns
-    -------
-    tuple
-        A 3-element tuple with geodetic coordinates (lat, long, h),
-        where latitude and longitude are expressed in degrees and
-        height is expressed in meters.
+    Returns:
+        A 3-element tuple with geodetic coordinates (lat, long, h), where latitude and
+        longitude are expressed in degrees and height is expressed in meters.
     """
     a = WGS84_EQUATORIAL_RADIUS
     e2 = WGS84_ECCENTRICITY2
@@ -156,21 +130,13 @@ def wgs84_to_geo(coords: np.ndarray, tol: float = 1e-3, max_iter=1000) -> tuple:
 
 
 def rot_matrix_enu(lat: float, long: float):
-    """
-    Compute the rotation matrix used to transform ECEF coordinates (like WGS84 coordinates) to ENU coordinates
-    given a reference point (lat, long).
+    """Compute the ECEF-to-ENU rotation at a reference latitude and longitude.
 
-    Parameters
-    ----------
-    lat : float
-        latitude of the reference point in deg
+    Args:
+        lat: latitude of the reference point in deg
+        long: longitude of the reference point in deg
 
-    long : float
-        longitude of the reference point in deg
-
-    Returns
-    -------
-    numpy.ndarray
+    Returns:
         3x3 rotation matrix used to transform ECEF to ENU coordinates
     """
     slat = np.sin(lat * DEG2RAD)
@@ -187,25 +153,19 @@ def rot_matrix_enu(lat: float, long: float):
 def enu_to_wgs84(
     coords_enu: np.ndarray, home_wgs84: np.ndarray = None, home_geo: tuple = None
 ) -> np.ndarray:
-    """
-    Convert local ENU coordinates (referenced to home point) to WGS84 coordinates.
+    """Convert local ENU coordinates (referenced to home point) to WGS84 coordinates.
 
     Reference point must be provided with `home_wgs84`, `home_geo` or both.
 
-    Parameters
-    ----------
-    coords_enu : np.ndarray
-        3 size array with local ENU coordinates (refered to home point) in meters (x, y, z)
+    Args:
+        coords_enu: 3 size array with local ENU coordinates (refered to home point) in
+            meters (x, y, z)
+        home_wgs84: 3 size array with reference point WGS84 coordinates in meters (X0,
+            Y0, Z0) , by default None
+        home_geo: 3 elements tuple with reference point geodetic coordinates (lat0,
+            long0, alt0) in (deg, deg, m), by default None
 
-    home_wgs84 : np.ndarray, optional
-        3 size array with reference point WGS84 coordinates in meters (X0, Y0, Z0) , by default None
-
-    home_geo : tuple, optional
-        3 elements tuple with reference point geodetic coordinates (lat0, long0, alt0) in (deg, deg, m), by default None
-
-    Returns
-    -------
-    np.ndarray
+    Returns:
         3 size array with WGS84 coordinates in meters (X, Y, Z)
     """
     if home_wgs84 is None and home_geo is None:
@@ -223,26 +183,20 @@ def enu_to_wgs84(
 def wgs84_to_enu(
     coords_wgs84: np.ndarray, home_wgs84: np.ndarray = None, home_geo: tuple = None
 ) -> np.ndarray:
-    """
-    Convert WGS84 coordinates to local ENU coordinates referenced to home.
+    """Convert WGS84 coordinates to local ENU coordinates referenced to home.
 
     Reference point must be provided with `home_wgs84`, `home_geo` or both.
 
-    Parameters
-    ----------
-    coords_wgs84 : np.ndarray
-        3 size array with WGS84 coordinates in meters (X, Y, Z)
+    Args:
+        coords_wgs84: 3 size array with WGS84 coordinates in meters (X, Y, Z)
+        home_wgs84: 3 size array with reference point WGS84 coordinates in meters (X0,
+            Y0, Z0) , by default None
+        home_geo: 3 elements tuple with reference point geodetic coordinates (lat0,
+            long0, alt0) in (deg, deg, m), by default None
 
-    home_wgs84 : np.ndarray, optional
-        3 size array with reference point WGS84 coordinates in meters (X0, Y0, Z0) , by default None
-
-    home_geo : tuple, optional
-        3 elements tuple with reference point geodetic coordinates (lat0, long0, alt0) in (deg, deg, m), by default None
-
-    Returns
-    -------
-    np.ndarray
-        3 size array with local ENU coordinates (refered to home point) in meters (x, y, z)
+    Returns:
+        3 size array with local ENU coordinates (refered to home point) in meters (x, y,
+        z)
     """
     if home_wgs84 is None and home_geo is None:
         ValueError("home_wgs84 or home_geo must be provided!")
@@ -257,21 +211,13 @@ def wgs84_to_enu(
 
 
 def rot_matrix_ned(lat: float, long: float) -> np.ndarray:
-    """
-    Compute the rotation matrix used to transform ECEF coordinates (like WGS84 coordinates) to NED coordinates
-    given a reference point (lat, long).
+    """Compute the ECEF-to-NED rotation at a reference latitude and longitude.
 
-    Parameters
-    ----------
-    lat : float
-        latitude of the reference point in deg
+    Args:
+        lat: latitude of the reference point in deg
+        long: longitude of the reference point in deg
 
-    long : float
-        longitude of the reference point in deg
-
-    Returns
-    -------
-    numpy.ndarray
+    Returns:
         3x3 rotation matrix used to transform ECEF to NED coordinates
     """
     slat = np.sin(lat * DEG2RAD)
@@ -288,25 +234,19 @@ def rot_matrix_ned(lat: float, long: float) -> np.ndarray:
 def ned_to_wgs84(
     coords_ned: np.ndarray, home_wgs84: np.ndarray = None, home_geo: tuple = None
 ) -> np.ndarray:
-    """
-    Convert local NED coordinates (referenced to home point) to WGS84 coordinates.
+    """Convert local NED coordinates (referenced to home point) to WGS84 coordinates.
 
     Reference point must be provided with `home_wgs84`, `home_geo` or both.
 
-    Parameters
-    ----------
-    coords_ned : np.ndarray
-        3 size array with local NED coordinates (refered to home point) in meters (x, y, z)
+    Args:
+        coords_ned: 3 size array with local NED coordinates (refered to home point) in
+            meters (x, y, z)
+        home_wgs84: 3 size array with reference point WGS84 coordinates in meters (X0,
+            Y0, Z0) , by default None
+        home_geo: 3 elements tuple with reference point geodetic coordinates (lat0,
+            long0, alt0) in (deg, deg, m), by default None
 
-    home_wgs84 : np.ndarray, optional
-        3 size array with reference point WGS84 coordinates in meters (X0, Y0, Z0) , by default None
-
-    home_geo : tuple, optional
-        3 elements tuple with reference point geodetic coordinates (lat0, long0, alt0) in (deg, deg, m), by default None
-
-    Returns
-    -------
-    np.ndarray
+    Returns:
         3 size array with WGS84 coordinates in meters (X, Y, Z)
     """
     if home_wgs84 is None and home_geo is None:
@@ -324,26 +264,20 @@ def ned_to_wgs84(
 def wgs84_to_ned(
     coords_wgs84: np.ndarray, home_wgs84: np.ndarray = None, home_geo: tuple = None
 ) -> np.ndarray:
-    """
-    Convert WGS84 coordinates to local NED coordinates referenced to home.
+    """Convert WGS84 coordinates to local NED coordinates referenced to home.
 
     Reference point must be provided with `home_wgs84`, `home_geo` or both.
 
-    Parameters
-    ----------
-    coords_wgs84 : np.ndarray
-        3 size array with WGS84 coordinates in meters (X, Y, Z)
+    Args:
+        coords_wgs84: 3 size array with WGS84 coordinates in meters (X, Y, Z)
+        home_wgs84: 3 size array with reference point WGS84 coordinates in meters (X0,
+            Y0, Z0) , by default None
+        home_geo: 3 elements tuple with reference point geodetic coordinates (lat0,
+            long0, alt0) in (deg, deg, m), by default None
 
-    home_wgs84 : np.ndarray, optional
-        3 size array with reference point WGS84 coordinates in meters (X0, Y0, Z0) , by default None
-
-    home_geo : tuple, optional
-        3 elements tuple with reference point geodetic coordinates (lat0, long0, alt0) in (deg, deg, m), by default None
-
-    Returns
-    -------
-    np.ndarray
-        3 size array with local NED coordinates (refered to home point) in meters (x, y, z)
+    Returns:
+        3 size array with local NED coordinates (refered to home point) in meters (x, y,
+        z)
     """
     if home_wgs84 is None and home_geo is None:
         ValueError("home_wgs84 or home_geo must be provided!")

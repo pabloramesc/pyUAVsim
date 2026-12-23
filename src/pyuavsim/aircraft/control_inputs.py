@@ -7,21 +7,20 @@ class ControlInputs:
     def __init__(
         self, delta0: np.ndarray | None = None, max_angle: float = np.pi / 2
     ) -> None:
-        """
-        Initialize de ControlDeltas class.
+        """Initialize de ControlDeltas class.
 
-        Parameters
-        ----------
-        delta0 : np.ndarray, optional
-            4-size array with initial control deltas array [da, de, dr, dt], by default None
-        max_angle : float, optional
-            Maximum deflection angle (absolute value) for control surfaces, by default np.pi/2
+        Args:
+            delta0: 4-size array with initial control deltas array [da, de, dr, dt], by
+                default None
+            max_angle: Maximum deflection angle (absolute value) for control surfaces,
+                by default np.pi/2
 
-        ### Deltas array (4 variables)
-        - da: aileron deflection angle (rads)
-        - de: elevator deflection angle (rads)
-        - dr: rudder deflection angle (rads)
-        - dt: throttle setting between 0.0 and 1.0 (adimensional)
+        Notes:
+            Deltas array (4 variables):
+            - da: aileron deflection angle (rads)
+            - de: elevator deflection angle (rads)
+            - dr: rudder deflection angle (rads)
+            - dt: throttle setting between 0.0 and 1.0 (adimensional)
         """
         if delta0 is None:
             self.delta = np.zeros(4)
@@ -31,35 +30,32 @@ class ControlInputs:
         self.max_angle = max_angle
 
     def update(self, delta: np.ndarray) -> None:
-        """
-        Update the control deltas.
+        """Update the control deltas.
 
-        Parameters
-        ----------
-        delta : np.ndarray
-            4-size array with initial control deltas array [da, de, dr, dt]
+        Args:
+            delta: 4-size array with initial control deltas array [da, de, dr, dt]
         """
         self._check_delta(delta)
         self.delta = np.copy(delta)
 
     @property
     def delta_a(self) -> float:
-        """Aileron deflection angle in rads"""
+        """Aileron deflection angle in rads."""
         return np.clip(self.delta[0], -self.max_angle, +self.max_angle)
 
     @property
     def delta_e(self) -> float:
-        """Elevator deflection angle in rads"""
+        """Elevator deflection angle in rads."""
         return np.clip(self.delta[1], -self.max_angle, +self.max_angle)
 
     @property
     def delta_r(self) -> float:
-        """Rudder deflection angle in rads"""
+        """Rudder deflection angle in rads."""
         return np.clip(self.delta[2], -self.max_angle, +self.max_angle)
 
     @property
     def delta_t(self) -> float:
-        """Throttle setting between 0.0 and 1.0"""
+        """Throttle setting between 0.0 and 1.0."""
         return np.clip(self.delta[3], 0.0, 1.0)
 
     @delta_a.setter
@@ -85,12 +81,9 @@ class ControlInputs:
             raise ValueError("shape must be (4,)")
 
     def __str__(self) -> str:
-        """
-        Return a string representation of the control deltas.
+        """Return a string representation of the control deltas.
 
-        Returns
-        -------
-        str
+        Returns:
             A string representation of the control deltas
         """
         return (

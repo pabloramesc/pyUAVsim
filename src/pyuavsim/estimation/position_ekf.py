@@ -5,11 +5,12 @@ from ..environment.constants import EARTH_GRAVITY_CONSTANT as g
 
 
 class PositionEKF:
-    """
-    x = [pn, pe, Vg, course, wn, we, yaw]
-    u = [Va, q, r, roll, pitch]
-    f(x, u) -> dx/dt
-    h(x, u) -> [pn, pe, Vg, course, wn, we]
+    """Extended Kalman filter for aircraft position.
+
+        x = [pn, pe, Vg, course, wn, we, yaw]
+        u = [Va, q, r, roll, pitch]
+        f(x, u) -> dx/dt
+        h(x, u) -> [pn, pe, Vg, course, wn, we]
     """
 
     def __init__(self, dt: float):

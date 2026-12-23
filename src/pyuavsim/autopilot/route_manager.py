@@ -10,13 +10,10 @@ ROUTE_MANAGER_STATUS = ["wait", "init", "run", "end", "fail"]
 
 class RouteManager:
     def __init__(self, config: AutopilotConfig = None) -> None:
-        """
-        Initialize the RouteManager.
+        """Initialize the RouteManager.
 
-        Parameters
-        ----------
-        config : AutopilotConfig, optional
-            Configuration parameters for the autopilot, by default None.
+        Args:
+            config: Configuration parameters for the autopilot, by default None.
         """
         self.config = config or AutopilotConfig()
         self.waypoints: WaypointsList = None
@@ -24,8 +21,7 @@ class RouteManager:
         self.status: str = "wait"
 
     def reset(self) -> None:
-        """
-        Reset the route manager and deletes waypoints.
+        """Reset the route manager and deletes waypoints.
 
         Deletes all waypoints and set the first waypoint to the origin `[0, 0, 0]`.
         Then, resets the target index to `0` and set status to `init`.
@@ -35,18 +31,16 @@ class RouteManager:
         self.status = "wait"
 
     def restart(self, pos_ned: np.ndarray) -> None:
-        """
-        Restart and initialize the route manager based on the current position.
+        """Restart and initialize the route manager based on the current position.
 
         Sets the initial state for waypoint navigation based on whether the
         vehicle is within the first waypoint area. If inside, advances to
         the second waypoint; otherwise, sets the first waypoint at the
         current position.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            3-size array with aircrfat's position in NED (North, East, Down) coordinates.
+        Args:
+            pos_ned: 3-size array with aircrfat's position in NED (North, East, Down)
+                coordinates.
         """
         self._check_status()
         self._check_pos_ned(pos_ned)
@@ -65,18 +59,16 @@ class RouteManager:
         self.status = "run"
 
     def advance(self, pos_ned: np.ndarray, check_area: bool = False) -> None:
-        """
-        Advance to the next waypoint by incrementing `wp_target`.
+        """Advance to the next waypoint by incrementing `wp_target`.
 
         If `check_area` flag is True it updates the target waypoint
         when the vehicle is within the current waypoint area.
         If not within the area, `status` is set to 'fail'.
         If the target waypoint is the last, `status` is set to 'end'.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            Current position of the vehicle in North-East-Down (NED) coordinates.
+        Args:
+            pos_ned: Current position of the vehicle in North-East-Down (NED)
+                coordinates.
         """
         self._check_status()
         self._check_pos_ned(pos_ned)
@@ -99,18 +91,13 @@ class RouteManager:
             self.target_index += 1
 
     def set_target_waypoint(self, wp_id: int) -> None:
-        """
-        Set the target waypoint index.
+        """Set the target waypoint index.
 
-        Parameters
-        ----------
-        wp_id : int
-            The ID of the target waypoint.
+        Args:
+            wp_id: The ID of the target waypoint.
 
-        Raises
-        ------
-        ValueError
-            If `wp_index` is out of the valid range of waypoints.
+        Raises:
+            ValueError: If `wp_index` is out of the valid range of waypoints.
         """
         wp_index = self.waypoints.get_waypoint_index(wp_id)
         if not (1 <= wp_index < len(self.waypoints)):
@@ -120,18 +107,13 @@ class RouteManager:
         self.target_index = wp_index
 
     def get_waypoint(self, wp_index: int = None) -> Waypoint:
-        """
-        Get the desired waypoint.
+        """Get the desired waypoint.
 
-        Parameters
-        ----------
-        wp_index : int, optional
-            The index of the waypoint. If not provided, it uses the target waypoint.
-            Default is None.
+        Args:
+            wp_index: The index of the waypoint. If not provided, it uses the target
+                waypoint. Default is None.
 
-        Returns
-        -------
-        Waypoint
+        Returns:
             The desired waypoint.
         """
         _index = wp_index if wp_index is not None else self.target_index
@@ -139,18 +121,13 @@ class RouteManager:
         return wp
 
     def set_waypoints(self, wps: WaypointsList) -> None:
-        """
-        Load waypoints from a waypoint list and set them in the route manager.
+        """Load waypoints from a waypoint list and set them in the route manager.
 
-        Parameters
-        ----------
-        wps : WaypointsList
-            The waypoints list
+        Args:
+            wps: The waypoints list
 
-        Raises
-        ------
-        ValueError
-            If fewer than 3 waypoints are provided.
+        Raises:
+            ValueError: If fewer than 3 waypoints are provided.
         """
         if len(wps) < 3:
             raise ValueError("'wps' must contain at least 3 waypoints!")
@@ -160,56 +137,44 @@ class RouteManager:
         self.status = "init"
 
     def get_waypoint_coords(self, wp_index: int = None) -> np.ndarray:
-        """
-        Get coordinates from a specific waypoint.
+        """Get coordinates from a specific waypoint.
 
-        Parameters
-        ----------
-        wp_index : int, optional
-            The index of the waypoint. If not provided, it uses the target waypoint.
-            Default is None.
+        Args:
+            wp_index: The index of the waypoint. If not provided, it uses the target
+                waypoint. Default is None.
 
-        Returns
-        -------
-        np.ndarray
-            3-size array with the coordinates for the selected
-            waypoint refered to NED frame in meters.
+        Returns:
+            3-size array with the coordinates for the selected waypoint refered to NED
+            frame in meters.
         """
         _index = wp_index if wp_index is not None else self.target_index
         wp = self.waypoints[_index]
         return wp.ned_coords
 
     def set_waypoint_coords(self, coords: np.ndarray, wp_index: int = None) -> None:
-        """
-        Set coordinates for a specific waypoint.
+        """Set coordinates for a specific waypoint.
 
-        Parameters
-        ----------
-        coords : np.ndarray
-            3-size array with the coordinates for the selected
-            waypoint refered to NED frame in meters.
-        wp_index : int, optional
-            The index of the waypoint. If not provided, it uses the target waypoint.
-            Default is None.
+        Args:
+            coords: 3-size array with the coordinates for the selected waypoint refered
+                to NED frame in meters.
+            wp_index: The index of the waypoint. If not provided, it uses the target
+                waypoint. Default is None.
         """
         _index = wp_index if wp_index is not None else self.target_index
         wp = self.waypoints[_index]
         wp.ned_coords = coords
 
     def get_path_waypoints(self) -> tuple:
-        """
-        Get coordinates of waypoints related to the current path.
+        """Get coordinates of waypoints related to the current path.
 
         Provides the coordinates of the waypoint before the target,
         the target waypoint, and the waypoint after the target.
 
-        Returns
-        -------
-        tuple
+        Returns:
             A tuple containing:
-            - wp0: Waypoint before the target (or None if not applicable)
-            - wp1: The current target waypoint
-            - wp2: Waypoint after the target (or None if the target is the last)
+                - wp0: Waypoint before the target (or None if not applicable)
+                - wp1: The current target waypoint
+                - wp2: Waypoint after the target (or None if the target is the last)
         """
         wp0 = (
             self.get_waypoint_coords(self.target_index - 1)
@@ -227,29 +192,24 @@ class RouteManager:
     def get_distance_to_waypoint(
         self, pos_ned: np.ndarray, wp_index: int = None, is_3d: bool = True
     ) -> float:
-        """
-        Calculate the distance to a specific waypoint.
+        """Calculate the distance to a specific waypoint.
 
         This method computes either the 2D or 3D distance between the vehicle's
         current position and the target waypoint, depending on the value of
         the `is_3d` parameter.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            The current position of the vehicle in North-East-Down (NED) coordinates.
-        wp_index : int, optional
-            The index of the waypoint. If not provided, it uses target waypoint.
-            Default is None.
-        is_3d : bool, optional
-            Whether to calculate the 3D distance (including the vertical dimension).
-            If False, the calculation will be limited to 2D (horizontal plane only).
-            Default is True.
+        Args:
+            pos_ned: The current position of the vehicle in North-East-Down (NED)
+                coordinates.
+            wp_index: The index of the waypoint. If not provided, it uses target
+                waypoint. Default is None.
+            is_3d: Whether to calculate the 3D distance (including the vertical
+                dimension). If False, the calculation will be limited to 2D (horizontal
+                plane only). Default is True.
 
-        Returns
-        -------
-        float
-            The distance to the target waypoint in meters, computed in 2D or 3D as specified.
+        Returns:
+            The distance to the target waypoint in meters, computed in 2D or 3D as
+            specified.
         """
         _index = wp_index if wp_index is not None else self.target_index
         r = self.get_waypoint_coords(_index) - pos_ned
@@ -258,41 +218,33 @@ class RouteManager:
     def is_on_waypoint(
         self, pos_ned: np.ndarray, wp_index: int = None, is_3d: bool = True
     ) -> bool:
-        """
-        Determine if the vehicle is within the radius of a specific waypoint.
+        """Determine if the vehicle is within the radius of a specific waypoint.
 
         This method checks whether the vehicle's current position is within the specified
         radius of the given waypoint, taking into account either 2D or 3D distances based on
         the `is_3d` parameter.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            The current position of the vehicle in North-East-Down (NED) coordinates.
-        wp_index : int, optional
-            The index of the waypoint. If not provided, it uses target waypoint.
-            Default is None.
-        is_3d : bool, optional
-            Whether to calculate the 3D distance (including the vertical dimension).
-            If False, the calculation will be limited to 2D (horizontal plane only).
-            Default is True.
+        Args:
+            pos_ned: The current position of the vehicle in North-East-Down (NED)
+                coordinates.
+            wp_index: The index of the waypoint. If not provided, it uses target
+                waypoint. Default is None.
+            is_3d: Whether to calculate the 3D distance (including the vertical
+                dimension). If False, the calculation will be limited to 2D (horizontal
+                plane only). Default is True.
 
-        Returns
-        -------
-        bool
-            True if the vehicle is within the specified radius of the waypoint, otherwise False.
+        Returns:
+            True if the vehicle is within the specified radius of the waypoint,
+            otherwise False.
         """
         _index = wp_index if wp_index is not None else self.target_index
         dist = self.get_distance_to_waypoint(pos_ned, _index, is_3d)
         return dist < self.config.wp_default_radius
 
     def is_target_last(self) -> bool:
-        """
-        Check if the current target waypoint is the last in the sequence.
+        """Check if the current target waypoint is the last in the sequence.
 
-        Returns
-        -------
-        bool
+        Returns:
             `True` if the current target waypoint is the last, otherwise `False`.
         """
         return self.target_index >= len(self.waypoints) - 1

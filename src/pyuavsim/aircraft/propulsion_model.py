@@ -9,13 +9,10 @@ from pyuavsim.aircraft.control_inputs import ControlInputs
 
 class PropulsionModel:
     def __init__(self, params: AirframeParameters) -> None:
-        """
-        Initialize the ForcesMoments class.
+        """Initialize the ForcesMoments class.
 
-        Parameters
-        ----------
-        params : AirframeParameters
-            Instance of AirframeParameters containing the aircraft's properties
+        Args:
+            params: Instance of AirframeParameters containing the aircraft's properties
         """
         self.params = params
         self.rho = params.rho
@@ -23,20 +20,15 @@ class PropulsionModel:
     def calculate_forces_moments(
         self, state: AircraftState, deltas: ControlInputs
     ) -> np.ndarray:
-        """
-        Calcuate propulsion forces and moments acting on the aircraft.
+        """Calcuate propulsion forces and moments acting on the aircraft.
 
-        Parameters
-        ----------
-        state : AircraftState
-            Current aircraft's state
-        deltas : ControlDeltas
-            Current cotrol deltas
+        Args:
+            state: Current aircraft's state
+            deltas: Current cotrol deltas
 
-        Returns
-        -------
-        ndarray
-            Calculated external forces and moments array in body frame: [fx, fy, fx, l, m, n]
+        Returns:
+            Calculated external forces and moments array in body frame: [fx, fy, fx, l,
+            m, n]
         """
         Vin = self.params.Vmax * deltas.delta_t
         self.rho = state.rho
@@ -54,19 +46,13 @@ class PropulsionModel:
         return u
 
     def propeller_speed(self, Vin: float, Va: float) -> float:
-        """
-        Calculate the propeller speed using the DC motor model.
+        """Calculate the propeller speed using the DC motor model.
 
-        Parameters
-        ----------
-        Vin : float
-            Motor voltage in V
-        Va : float
-            Aicraft's current airspeed in m/s
+        Args:
+            Vin: Motor voltage in V
+            Va: Aicraft's current airspeed in m/s
 
-        Returns
-        -------
-        float
+        Returns:
             The propeller speed in radians per second (rad/s)
         """
         a = (
@@ -85,19 +71,13 @@ class PropulsionModel:
         return Omega
 
     def propulsion_force(self, Vin: float, Va: float) -> float:
-        """
-        Calculate the motor force acting on the aircraft.
+        """Calculate the motor force acting on the aircraft.
 
-        Parameters
-        ----------
-        Vin : float
-            Motor voltage in V
-        Va : float
-            Aicraft's current airspeed in m/s
+        Args:
+            Vin: Motor voltage in V
+            Va: Aicraft's current airspeed in m/s
 
-        Returns
-        -------
-        float
+        Returns:
             The motor force acting on the aircraft in newtons (N)
         """
         Omega = self.propeller_speed(Vin, Va)
@@ -107,19 +87,13 @@ class PropulsionModel:
         return Tp  # motor thrust
 
     def propulsion_moment(self, Vin: float, Va: float) -> float:
-        """
-        Calculate the motor moment acting on the aircraft.
+        """Calculate the motor moment acting on the aircraft.
 
-        Parameters
-        ----------
-        Vin : float
-            Motor voltage in V
-        Va : float
-            Aicraft's current airspeed in m/s
+        Args:
+            Vin: Motor voltage in V
+            Va: Aicraft's current airspeed in m/s
 
-        Returns
-        -------
-        float
+        Returns:
             The motor moment acting on the aircraft in newton-meters (Nm)
         """
         Omega = self.propeller_speed(Vin, Va)

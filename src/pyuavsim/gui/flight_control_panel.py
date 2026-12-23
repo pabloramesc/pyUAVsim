@@ -10,35 +10,23 @@ from pyuavsim.gui.time_series_plot import TimeSeriesPlot
 
 
 class FlightControlPanel(Panel):
-    """
-    Panel that displays flight control data using time series plots.
+    """Panel that displays flight control data using time series plots.
 
-    Attributes
-    ----------
-    roll_plot : TimeSeriesPlot
-        The time series plot for roll.
-    beta_plot : TimeSeriesPlot
-        The time series plot for beta.
-    course_plot : TimeSeriesPlot
-        The time series plot for course.
-    pitch_plot : TimeSeriesPlot
-        The time series plot for pitch.
-    airspeed_plot : TimeSeriesPlot
-        The time series plot for airspeed.
-    altitude_plot : TimeSeriesPlot
-        The time series plot for altitude.
+    Attributes:
+        roll_plot: The time series plot for roll.
+        beta_plot: The time series plot for beta.
+        course_plot: The time series plot for course.
+        pitch_plot: The time series plot for pitch.
+        airspeed_plot: The time series plot for airspeed.
+        altitude_plot: The time series plot for altitude.
     """
 
     def __init__(self, figsize=(10, 5), use_blit: bool = False, **kwargs: Any) -> None:
-        """
-        Initialize the FlightControlPanel with time series plots.
+        """Initialize the FlightControlPanel with time series plots.
 
-        Parameters
-        ----------
-        figsize : tuple, optional
-            Figure size of the panel, by default (12, 6).
-        use_blit : bool, optional
-            Whether to use blitting for rendering, by default False.
+        Args:
+            figsize: Figure size of the panel, by default (12, 6).
+            use_blit: Whether to use blitting for rendering, by default False.
         """
         super().__init__(figsize, use_blit)
         self.roll_plot = TimeSeriesPlot(
@@ -77,20 +65,15 @@ class FlightControlPanel(Panel):
         self.fig.tight_layout(pad=2)
 
     def add_data(self, time: float, ap_status: AutopilotStatus) -> None:
-        """
-        Add autopilot data to the time series plots.
+        """Add autopilot data to the time series plots.
 
-        Parameters
-        ----------
-        time : float
-            The current time.
-        ap_status : AutopilotStatus
-            The current state of the autopilot.
+        Args:
+            time: The current time.
+            ap_status: The current state of the autopilot.
 
-        Raises
-        ------
-        ValueError
-            If the required keyword argument 'time' or 'ap_status' is not provided.
+        Raises:
+            ValueError: If the required keyword argument 'time' or 'ap_status' is not
+                provided.
         """
         self.roll_plot.add_data(
             np.rad2deg([ap_status.roll, ap_status.target_roll]), time
@@ -116,9 +99,7 @@ class FlightControlPanel(Panel):
         )
 
     def update_plots(self) -> None:
-        """
-        Update all time series plots.
-        """
+        """Update all time series plots."""
         self.roll_plot.update_plot()
         self.beta_plot.update_plot()
         self.course_plot.update_plot()
@@ -127,21 +108,19 @@ class FlightControlPanel(Panel):
         self.altitude_plot.update_plot()
 
     def update_views(self) -> None:
-        """
-        Update the views within the panel.
+        """Update the views within the panel.
+
         This panel does not use additional views beyond plots.
         """
         pass
 
     @override
     def update(self, pause: float = 0.01) -> None:
-        """
-        Update the plots within the panel.
+        """Update the plots within the panel.
+
         This panel does not use additional views beyond plots.
 
-        Parameters
-        ----------
-        pause : float, optional
-            Time in seconds to pause the plot update, by default 0.01
+        Args:
+            pause: Time in seconds to pause the plot update, by default 0.01
         """
         return super().update(pause=pause)

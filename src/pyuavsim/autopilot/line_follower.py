@@ -22,13 +22,10 @@ class LinePathFollower(BasePathFollower):
     """Class for straight line path following."""
 
     def __init__(self, config: AutopilotConfig) -> None:
-        """
-        Initialize the LineFollower with autopilot configuration.
+        """Initialize the LineFollower with autopilot configuration.
 
-        Parameters
-        ----------
-        config : AutopilotConfig
-            Configuration parameters for the autopilot.
+        Args:
+            config: Configuration parameters for the autopilot.
         """
         super().__init__(config)
         self.k_path = 1.0 / self.config.min_turn_radius
@@ -39,20 +36,14 @@ class LinePathFollower(BasePathFollower):
         self.R_ip = np.eye(3)  # rotation matrix from NED (inertia frame) to path frame
 
     def set_path(self, origin: np.ndarray, direction: np.ndarray) -> None:
-        """
-        Set the line path with a given origin and direction.
+        """Set the line path with a given origin and direction.
 
-        Parameters
-        ----------
-        origin : np.ndarray
-            A 3-element array representing the origin of the path.
-        direction : np.ndarray
-            A 3-element array representing the direction of the path.
+        Args:
+            origin: A 3-element array representing the origin of the path.
+            direction: A 3-element array representing the direction of the path.
 
-        Raises
-        ------
-        ValueError
-            If `origin` or `direction` does not have the shape (3,).
+        Raises:
+            ValueError: If `origin` or `direction` does not have the shape (3,).
         """
         if np.all(origin == self.path_origin) and np.all(
             direction == self.path_direction
@@ -80,19 +71,14 @@ class LinePathFollower(BasePathFollower):
         self.R_ip = rot_matrix_zyx(np.array([0.0, 0.0, self.path_course]))
 
     def lateral_guidance(self, pos_ned: np.ndarray, course: float = 0.0) -> float:
-        """
-        Calculate the lateral guidance for line following.
+        """Calculate the lateral guidance for line following.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            A 3-element array representing the position in NED (North-East-Down) frame.
-        course : float, optional
-            Current course angle of the aircraft (default is 0.0).
+        Args:
+            pos_ned: A 3-element array representing the position in NED
+                (North-East-Down) frame.
+            course: Current course angle of the aircraft (default is 0.0).
 
-        Returns
-        -------
-        float
+        Returns:
             The reference course angle for line following.
         """
         e_py = self.get_lateral_distance(pos_ned)  # path error 2nd component
@@ -104,17 +90,13 @@ class LinePathFollower(BasePathFollower):
         return course_ref
 
     def longitudinal_guidance(self, pos_ned: np.ndarray) -> float:
-        """
-        Calculate the longitudinal guidance for line following.
+        """Calculate the longitudinal guidance for line following.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            A 3-element array representing the position in NED (North-East-Down) frame.
+        Args:
+            pos_ned: A 3-element array representing the position in NED
+                (North-East-Down) frame.
 
-        Returns
-        -------
-        float
+        Returns:
             The reference altitude for line following.
         """
         # error from aircraft to path origin (in NED inertial frame)
@@ -130,17 +112,13 @@ class LinePathFollower(BasePathFollower):
         return h_ref
 
     def get_lateral_distance(self, pos_ned: np.ndarray) -> float:
-        """
-        Calculate the lateral distance of the aircraft to the linear path.
+        """Calculate the lateral distance of the aircraft to the linear path.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            A 3-element array representing the position in NED (North-East-Down) frame.
+        Args:
+            pos_ned: A 3-element array representing the position in NED
+                (North-East-Down) frame.
 
-        Returns
-        -------
-        float
+        Returns:
             The lateral distance in meters.
         """
         lat_dist = self.R_ip.dot(pos_ned - self.path_origin)[1]

@@ -29,9 +29,7 @@ class RouteManagerPlotter(BasePlotter):
         wp_style: str = "ro",
         path_style: str = "r--",
     ) -> None:
-        """
-        Plot the waypoints on a 2D graph.
-        """
+        """Plot the waypoints on a 2D graph."""
         wps = self.route_manager.waypoints
         if wps is None:
             raise ValueError("Waypoints have not been set.")

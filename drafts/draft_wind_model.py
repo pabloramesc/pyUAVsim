@@ -9,31 +9,23 @@ def generate_dryden_gusts(
     h: float,
     turbulence: str = "light",
 ) -> np.ndarray:
-    """
-    Generate wind turbulence using the simplified Dryden gust model.
+    """Generate wind turbulence using the simplified Dryden gust model.
 
     Simulates wind gusts in the u, v, and w directions based on airspeed, altitude, and turbulence level.
 
-    Parameters
-    ----------
-    t : np.ndarray
-        Time array (seconds) for the simulation.
-    Va : float
-        Airspeed (m/s).
-    h : float
-        Altitude (meters).
-    turbulence : str, optional
-        The turbulence level ("light", "moderate", "severe"). Default is "light".
+    Args:
+        t: Time array (seconds) for the simulation.
+        Va: Airspeed (m/s).
+        h: Altitude (meters).
+        turbulence: The turbulence level ("light", "moderate", "severe"). Default is
+            "light".
 
-    Returns
-    -------
-    np.ndarray
-        Array of simulated wind gusts in the u, v, and w directions (m/s) for each time step.
+    Returns:
+        Array of simulated wind gusts in the u, v, and w directions (m/s) for each time
+        step.
 
-    Raises
-    ------
-    ValueError
-        If an invalid turbulence level is provided.
+    Raises:
+        ValueError: If an invalid turbulence level is provided.
     """
 
     # Calculate sigma factor

@@ -22,13 +22,10 @@ class OrbitPathFollower(BasePathFollower):
     """Class for circular orbit path following."""
 
     def __init__(self, config: AutopilotConfig) -> None:
-        """
-        Initialize the OrbitFollower with autopilot configuration.
+        """Initialize the OrbitFollower with autopilot configuration.
 
-        Parameters
-        ----------
-        config : AutopilotConfig
-            Configuration parameters for the autopilot.
+        Args:
+            config: Configuration parameters for the autopilot.
         """
         super().__init__(config)
         self.k_orbit = 1.0
@@ -38,23 +35,17 @@ class OrbitPathFollower(BasePathFollower):
         self.orbit_altitude: float = None
 
     def set_path(self, center: np.ndarray, radius: float, direction: int = 1) -> None:
-        """
-        Set the orbit with a given center, radius, and direction.
+        """Set the orbit with a given center, radius, and direction.
 
-        Parameters
-        ----------
-        center : np.ndarray
-            A 3-element array representing the center of the orbit.
-        radius : float
-            The radius of the orbit.
-        direction : int, optional
-            The direction of the orbit: 1 for clockwise, -1 for counter-clockwise.
-            By default 1 (clockwise).
+        Args:
+            center: A 3-element array representing the center of the orbit.
+            radius: The radius of the orbit.
+            direction: The direction of the orbit: 1 for clockwise, -1 for
+                counter-clockwise. By default 1 (clockwise).
 
-        Raises
-        ------
-        ValueError
-            If `center` does not have the shape (3,) or if `radius` is not greater than zero.
+        Raises:
+            ValueError: If `center` does not have the shape (3,) or if `radius` is not
+                greater than zero.
         """
         if (
             np.all(center == self.orbit_center)
@@ -78,19 +69,14 @@ class OrbitPathFollower(BasePathFollower):
         self.orbit_altitude = -self.orbit_center[2]
 
     def lateral_guidance(self, pos_ned: np.ndarray, course: float = 0.0) -> float:
-        """
-        Calculate the lateral guidance for orbit following.
+        """Calculate the lateral guidance for orbit following.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            A 3-element array representing the position in NED (North-East-Down) frame.
-        course : float, optional
-            Current course angle of the aircraft (default is 0.0).
+        Args:
+            pos_ned: A 3-element array representing the position in NED
+                (North-East-Down) frame.
+            course: Current course angle of the aircraft (default is 0.0).
 
-        Returns
-        -------
-        float
+        Returns:
             The reference course angle for orbit following.
         """
         dist_error = self.get_lateral_distance(pos_ned)
@@ -105,33 +91,25 @@ class OrbitPathFollower(BasePathFollower):
         return course_ref
 
     def longitudinal_guidance(self, pos_ned: np.ndarray) -> float:
-        """
-        Orbit has a constant altitude. No calculation is needed.
+        """Orbit has a constant altitude. No calculation is needed.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            A 3-element array representing the position in NED (North-East-Down) frame.
+        Args:
+            pos_ned: A 3-element array representing the position in NED
+                (North-East-Down) frame.
 
-        Returns
-        -------
-        float
+        Returns:
             The orbit altitude.
         """
         return -self.orbit_center[2]  # orbit altitude
 
     def get_lateral_distance(self, pos_ned: np.ndarray) -> float:
-        """
-        Calculate the lateral distance of the aircraft to the orbit center.
+        """Calculate the lateral distance of the aircraft to the orbit center.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            A 3-element array representing the position in NED (North-East-Down) frame.
+        Args:
+            pos_ned: A 3-element array representing the position in NED
+                (North-East-Down) frame.
 
-        Returns
-        -------
-        float
+        Returns:
             The lateral distance in meters.
         """
         pn, pe, _ = pos_ned
@@ -140,17 +118,13 @@ class OrbitPathFollower(BasePathFollower):
         return lat_dist
 
     def get_angular_position(self, pos_ned: np.ndarray) -> float:
-        """
-        Calculate the angular position of the aircraft relative to the orbit center.
+        """Calculate the angular position of the aircraft relative to the orbit center.
 
-        Parameters
-        ----------
-        pos_ned : np.ndarray
-            A 3-element array representing the position in NED (North-East-Down) frame.
+        Args:
+            pos_ned: A 3-element array representing the position in NED
+                (North-East-Down) frame.
 
-        Returns
-        -------
-        float
+        Returns:
             The angular position in radians.
         """
         pn, pe, _ = pos_ned

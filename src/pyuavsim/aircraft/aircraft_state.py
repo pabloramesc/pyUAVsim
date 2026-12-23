@@ -20,41 +20,35 @@ class AircraftState:
         wind0: np.ndarray = np.zeros(3),
         use_quat: bool = False,
     ) -> None:
-        """
-        Initialize the AircraftState class.
+        """Initialize the AircraftState class.
 
-        Parameters
-        ----------
-        x0 : np.ndarray, optional
-            Initial state vector.
-            The structure of this array depends on the orientation representation selected by `use_quat`:
-            If euler angles are used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r]
-            If quaternions are used, the array contains 13 elements: [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]
-            By default None
-        wind0 : np.ndarray, optional
-            Initial wind vector (3-size array: wx, wy, wz in m/s),
-            by default np.zeros(3)
-        use_quat : bool, optional
-            Flag to indicate whether to use quaternions for representing orientation.
-            If True, quaternions will be used; otherwise, Euler angles will be used.
-            By default False
+        Args:
+            x0: Initial state vector. The structure of this array depends on the
+                orientation representation selected by `use_quat`: If euler angles are
+                used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch,
+                yaw, p, q, r] If quaternions are used, the array contains 13 elements:
+                [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r] By default None
+            wind0: Initial wind vector (3-size array: wx, wy, wz in m/s), by default
+                np.zeros(3)
+            use_quat: Flag to indicate whether to use quaternions for representing
+                orientation. If True, quaternions will be used; otherwise, Euler angles
+                will be used. By default False
 
-        Notes
-        -----
-        The aircraft's state array `x` elements:
-        - pn: Position North (meters)
-        - pe: Position East (meters)
-        - pd: Position Down (meters)
-        - u: Velocity in body frame x-direction (m/s)
-        - v: Velocity in body frame y-direction (m/s)
-        - w: Velocity in body frame z-direction (m/s)
-        - roll: Roll angle (radians)
-        - pitch: Pitch angle (radians)
-        - yaw: Yaw angle (radians)
-        - p: Roll rate (radians/s)
-        - q: Pitch rate (radians/s)
-        - r: Yaw rate (radians/s)
-        - q0, q1, q2, q3: Quaternions representing the aircraft's orientation
+        Notes:
+            The aircraft's state array `x` elements:
+            - pn: Position North (meters)
+            - pe: Position East (meters)
+            - pd: Position Down (meters)
+            - u: Velocity in body frame x-direction (m/s)
+            - v: Velocity in body frame y-direction (m/s)
+            - w: Velocity in body frame z-direction (m/s)
+            - roll: Roll angle (radians)
+            - pitch: Pitch angle (radians)
+            - yaw: Yaw angle (radians)
+            - p: Roll rate (radians/s)
+            - q: Pitch rate (radians/s)
+            - r: Yaw rate (radians/s)
+            - q0, q1, q2, q3: Quaternions representing the aircraft's orientation
         """
         self.use_quat = use_quat
 
@@ -88,40 +82,34 @@ class AircraftState:
         x_dot: np.ndarray | None = None,
         wind: np.ndarray | None = None,
     ) -> None:
-        """
-        Update the aircraft's state `x`,
-        and optionally the state derivative `x_dot` or the wind vector `wind`.
+        """Update aircraft state, optional state derivative, and wind vector.
 
-        Parameters
-        ----------
-        x : np.ndarray
-            Aircraft's state vector.
-            The structure of this array depends on the orientation representation selected by `use_quat`:
-            If euler angles are used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r].
-            If quaternions are used, the array contains 13 elements: [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r].
-            By default None.
-        x_dot : np.ndarray, optional
-            Aircraft's state derivative. The size corresponds to `x` state vector depending on `use_quat` value.
-            By defaut None.
-        wind : np.ndarray, optional
-            3-size array with wind velocity in NED frame: [wn, we, wd], by defaut None.
+        Args:
+            x: Aircraft's state vector. The structure of this array depends on the
+                orientation representation selected by `use_quat`: If euler angles are
+                used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch,
+                yaw, p, q, r]. If quaternions are used, the array contains 13 elements:
+                [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]. By default None.
+            x_dot: Aircraft's state derivative. The size corresponds to `x` state vector
+                depending on `use_quat` value. By defaut None.
+            wind: 3-size array with wind velocity in NED frame: [wn, we, wd], by defaut
+                None.
 
-        Notes
-        -----
-        The aircraft's state array `x` elements:
-        - pn: Position North (meters)
-        - pe: Position East (meters)
-        - pd: Position Down (meters)
-        - u: Velocity in body frame x-direction (m/s)
-        - v: Velocity in body frame y-direction (m/s)
-        - w: Velocity in body frame z-direction (m/s)
-        - roll: Roll angle (radians)
-        - pitch: Pitch angle (radians)
-        - yaw: Yaw angle (radians)
-        - p: Roll rate (radians/s)
-        - q: Pitch rate (radians/s)
-        - r: Yaw rate (radians/s)
-        - q0, q1, q2, q3: Quaternions representing the aircraft's orientation
+        Notes:
+            The aircraft's state array `x` elements:
+            - pn: Position North (meters)
+            - pe: Position East (meters)
+            - pd: Position Down (meters)
+            - u: Velocity in body frame x-direction (m/s)
+            - v: Velocity in body frame y-direction (m/s)
+            - w: Velocity in body frame z-direction (m/s)
+            - roll: Roll angle (radians)
+            - pitch: Pitch angle (radians)
+            - yaw: Yaw angle (radians)
+            - p: Roll rate (radians/s)
+            - q: Pitch rate (radians/s)
+            - r: Yaw rate (radians/s)
+            - q0, q1, q2, q3: Quaternions representing the aircraft's orientation
         """
 
         self._check_state_array(x)
@@ -146,7 +134,8 @@ class AircraftState:
 
     @property
     def x(self) -> np.ndarray:
-        """Aircrfat's state array.
+        """Aircraft's state array.
+
         The structure of this array depends on the orientation representation selected by `use_quat`:
         - If euler angles are used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r]
         - If quaternions are used, the array contains 13 elements: [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]
@@ -156,6 +145,7 @@ class AircraftState:
     @property
     def x_dot(self) -> np.ndarray:
         """Aircraft's state time derivative (dx/dt).
+
         The structure of this array depends on the orientation representation selected by `use_quat`:
         - If euler angles are used, the array contains 12 elements: d(pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r)/dt
         - If quaternions are used, the array contains 13 elements: d(pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r)/dt
@@ -164,37 +154,37 @@ class AircraftState:
 
     @property
     def wind(self) -> np.ndarray:
-        """3-size array with NED frame wind velocity [wn, we, wd] in m/s"""
+        """3-size array with NED frame wind velocity [wn, we, wd] in m/s."""
         return self._wind
 
     @property
     def R_vb(self) -> np.ndarray:
-        """Transformation matrix from vehicle frame to body frame (R^b_v)"""
+        """Transformation matrix from vehicle frame to body frame (R^b_v)."""
         return self._R_vb
 
     @property
     def R_wb(self) -> np.ndarray:
-        """Transformation matrix from wind frame to body frame (R^b_w)"""
+        """Transformation matrix from wind frame to body frame (R^b_w)."""
         return self._R_wb
 
     @property
     def R_sb(self) -> np.ndarray:
-        """Transformation matrix from stability frame to body frame (R^b_s)"""
+        """Transformation matrix from stability frame to body frame (R^b_s)."""
         return self._R_sb
 
     @property
     def ned_position(self) -> np.ndarray:
-        """3-size array with NED frame position [pn, pe, pd] in meters"""
+        """3-size array with NED frame position [pn, pe, pd] in meters."""
         return self.x[0:3]
 
     @property
     def body_velocity(self) -> np.ndarray:
-        """3-size array with body frame velocity [u, v, w] in m/s"""
+        """3-size array with body frame velocity [u, v, w] in m/s."""
         return self.x[3:6]
 
     @property
     def quaternions(self) -> np.ndarray:
-        """3-size array with orientation quaternions [q0, q1, q2, q3]"""
+        """3-size array with orientation quaternions [q0, q1, q2, q3]."""
         if self.use_quat:
             return self.x[6:10]
         else:
@@ -202,7 +192,7 @@ class AircraftState:
 
     @property
     def attitude_angles(self) -> np.ndarray:
-        """3-size array with attitude angles [roll, pitch, yaw] in radians"""
+        """3-size array with attitude angles [roll, pitch, yaw] in radians."""
         if self.use_quat:
             return quat2euler(self.x[6:10])
         else:
@@ -210,7 +200,7 @@ class AircraftState:
 
     @property
     def angular_rates(self) -> np.ndarray:
-        """3-size array with angular rates [p, q, r] in radians/s"""
+        """3-size array with angular rates [p, q, r] in radians/s."""
         if self.use_quat:
             return self.x[10:13]
         else:
@@ -218,153 +208,153 @@ class AircraftState:
 
     @property
     def attitude_rates(self) -> np.ndarray:
-        """3-size array with attitude rates d(roll, pitch, yaw)/dt in radians/s"""
+        """3-size array with attitude rates d(roll, pitch, yaw)/dt in radians/s."""
         R_euler = euler_kinematics(self.attitude_angles)
         return R_euler @ self.angular_rates
 
     @property
     def pn(self) -> float:
-        """North position (meters)"""
+        """North position (meters)."""
         return self.x[0]
 
     @property
     def pe(self) -> float:
-        """East position (meters)"""
+        """East position (meters)."""
         return self.x[1]
 
     @property
     def pd(self) -> float:
-        """Down position (meters)"""
+        """Down position (meters)."""
         return self.x[2]
 
     @property
     def u(self) -> float:
-        """Velocity in body frame x-direction (m/s)"""
+        """Velocity in body frame x-direction (m/s)."""
         return self.x[3]
 
     @property
     def v(self) -> float:
-        """Velocity in body frame y-direction (m/s)"""
+        """Velocity in body frame y-direction (m/s)."""
         return self.x[4]
 
     @property
     def w(self) -> float:
-        """Velocity in body frame z-direction (m/s)"""
+        """Velocity in body frame z-direction (m/s)."""
         return self.x[5]
 
     @property
     def roll(self) -> float:
-        """Roll angle (radians)"""
+        """Roll angle (radians)."""
         return self.attitude_angles[0]
 
     @property
     def pitch(self) -> float:
-        """Pitch angle (radians)"""
+        """Pitch angle (radians)."""
         return self.attitude_angles[1]
 
     @property
     def yaw(self) -> float:
-        """Yaw angle (radians)"""
+        """Yaw angle (radians)."""
         return self.attitude_angles[2]
 
     @property
     def p(self) -> float:
-        """x-axis rate (radians/s)"""
+        """x-axis rate (radians/s)."""
         return self.angular_rates[0]
 
     @property
     def q(self) -> float:
-        """t-axis rate (radians/s)"""
+        """t-axis rate (radians/s)."""
         return self.angular_rates[1]
 
     @property
     def r(self) -> float:
-        """z-axis rate (radians/s)"""
+        """z-axis rate (radians/s)."""
         return self.angular_rates[2]
 
     @property
     def roll_rate(self) -> float:
-        """Roll rate (radians/s)"""
+        """Roll rate (radians/s)."""
         return self.attitude_rates[0]
 
     @property
     def pitch_rate(self) -> float:
-        """Pitch rate (radians/s)"""
+        """Pitch rate (radians/s)."""
         return self.attitude_rates[1]
 
     @property
     def yaw_rate(self) -> float:
-        """Yaw rate (radians/s)"""
+        """Yaw rate (radians/s)."""
         return self.attitude_rates[2]
 
     @property
     def altitude(self) -> float:
-        """Vertical distance to inertial frame (NED) in meters"""
+        """Vertical distance to inertial frame (NED) in meters."""
         return -self.pd
 
     @property
     def body_wind(self) -> np.ndarray:
-        """3-size array with body frame wind vector [wx, wy, wz] in m/s"""
+        """3-size array with body frame wind vector [wx, wy, wz] in m/s."""
         return self.R_vb @ self.wind
 
     @property
     def body_airspeed(self) -> np.ndarray:
-        """3-size array with body frame airspeed vector [ur, vr, wr] in m/s"""
+        """3-size array with body frame airspeed vector [ur, vr, wr] in m/s."""
         return self.body_velocity - self.body_wind
 
     @property
     def airspeed(self) -> float:
-        """Airspeed value (m/s)"""
+        """Airspeed value (m/s)."""
         return np.linalg.norm(self.body_airspeed).item() + 1e-12
 
     @property
     def alpha(self) -> float:
-        """Angle of attack (rad)"""
+        """Angle of attack (rad)."""
         return np.arctan2(self.body_airspeed[2], self.body_airspeed[0])
 
     @property
     def beta(self) -> float:
-        """Side-slip angle (rad)"""
+        """Side-slip angle (rad)."""
         return np.arcsin(self.body_airspeed[1] / self.airspeed)
 
     @property
     def groundspeed(self) -> float:
-        """Groundspeed value in m/s"""
+        """Groundspeed value in m/s."""
         return np.linalg.norm(self.body_velocity).item()
 
     @property
     def ned_velocity(self) -> np.ndarray:
-        """3-size array with NED frame velocity [vn, ve, vd] in m/s"""
+        """3-size array with NED frame velocity [vn, ve, vd] in m/s."""
         return self.R_vb.T @ self.body_velocity
 
     @property
     def vspeed(self) -> float:
-        """Vertical speed value in m/s"""
+        """Vertical speed value in m/s."""
         return -self.ned_velocity[2]
 
     @property
     def course_angle(self) -> float:
-        """Course angle (horizontal groundspeed direction relative to North) value in rads"""
+        """Course angle (horizontal groundspeed direction relative to North) value in rads."""
         return np.arctan2(self.ned_velocity[1], self.ned_velocity[0])
 
     @property
     def path_angle(self) -> float:
-        """Path angle (vertical groundspeed angle relative to horizontal plane) value in rads"""
+        """Path angle (vertical groundspeed angle relative to horizontal plane) value in rads."""
         return -np.arcsin(self.ned_velocity[2] / self.groundspeed)
 
     @property
     def crab_angle(self) -> float:
-        """Crab angle (difference between the course angle and the heading or yaw angle) value in rads"""
+        """Crab angle (difference between the course angle and the heading or yaw angle) value in rads."""
         return self.course_angle - self.yaw
 
     @property
     def air_path_angle(self) -> float:
-        """Air-mass-referenced flight path angle (difference between pitch angle and angle of attack) value in rads"""
+        """Air-mass-referenced flight path angle (difference between pitch angle and angle of attack) value in rads."""
         return self.pitch - self.beta
 
     @property
     def body_acceleration(self) -> np.ndarray:
-        """3-size array with body frame accelerations [ax, ay, az] in m/s^2"""
+        """3-size array with body frame accelerations [ax, ay, az] in m/s^2."""
         return self.x_dot[3:6]
 
     def _check_state_array(self, x: np.ndarray) -> None:
@@ -381,12 +371,9 @@ class AircraftState:
             raise ValueError("shape must be (3,)")
 
     def __str__(self) -> str:
-        """
-        Return a string representation of the aircraft's state.
+        """Return a string representation of the aircraft's state.
 
-        Returns
-        -------
-        str
+        Returns:
             A string representation of the aircraft's state
         """
         state_str = (

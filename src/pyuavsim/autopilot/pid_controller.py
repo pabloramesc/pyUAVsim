@@ -6,34 +6,22 @@ EPSILON = 1e-12  # a constant that is almost zero
 
 
 class PIDController:
-    """
-    A PID (Proportional-Integral-Derivative) controller implementation.
+    """A PID (Proportional-Integral-Derivative) controller implementation.
 
-    Attributes
-    ----------
-    kp : float
-        Proportional gain.
-    ki : float
-        Integral gain.
-    kd : float
-        Derivative gain.
-    tau : float
-        Time constant for derivative filtering.
-    saturate : function
-        Function to apply output saturation.
-    prev_error : float
-        Previous error value for derivative calculation.
-    prev_intg : float
-        Previous integral value for integral calculation.
-    prev_diff : float
-        Previous derivative value for derivative calculation.
+    Attributes:
+        kp: Proportional gain.
+        ki: Integral gain.
+        kd: Derivative gain.
+        tau: Time constant for derivative filtering.
+        saturate: Function to apply output saturation.
+        prev_error: Previous error value for derivative calculation.
+        prev_intg: Previous integral value for integral calculation.
+        prev_diff: Previous derivative value for derivative calculation.
 
-    Methods
-    -------
-    update(command, state, dt)
-        Updates the PID controller and computes the control output.
-    reset()
-        Resets the PID controller state.
+    Methods:
+        update(command, state, dt): Updates the PID controller and computes the control
+            output.
+        reset(): Resets the PID controller state.
     """
 
     def __init__(
@@ -41,20 +29,16 @@ class PIDController:
     ) -> None:
         """Initialize the PIDController class.
 
-        Parameters
-        ----------
-        kp : float, optional
-            Proportional gain, by default 0.0.
-        ki : float, optional
-            Integral gain, by default 0.0.
-        kd : float, optional
-            Derivative gain, by default 0.0.
-        tau : float, optional
-            Time constant for derivative filtering, by default 5 times the time step (dt).
-        max_output : float, optional
-            Maximum output value for saturation, by default None (no saturation).
-        min_output : float, optional
-            Minimum output value for saturation, by default None (no saturation).
+        Args:
+            kp: Proportional gain, by default 0.0.
+            ki: Integral gain, by default 0.0.
+            kd: Derivative gain, by default 0.0.
+            tau: Time constant for derivative filtering, by default 5 times the time
+                step (dt).
+            max_output: Maximum output value for saturation, by default None (no
+                saturation).
+            min_output: Minimum output value for saturation, by default None (no
+                saturation).
         """
         self.kp = kp
         self.ki = ki
@@ -67,23 +51,15 @@ class PIDController:
 
     @staticmethod
     def integrate(error: float, error_prev: float, intg_prev: float, dt: float):
-        """
-        Computes the integral of the error using the trapezoidal rule.
+        """Computes the integral of the error using the trapezoidal rule.
 
-        Parameters
-        ----------
-        error : float
-            Current error value.
-        error_prev : float
-            Previous error value.
-        intg_prev : float
-            Previous integral value.
-        dt : float
-            Time step.
+        Args:
+            error: Current error value.
+            error_prev: Previous error value.
+            intg_prev: Previous integral value.
+            dt: Time step.
 
-        Returns
-        -------
-        float
+        Returns:
             Updated integral value.
         """
         return intg_prev + dt / 2.0 * (error + error_prev)
@@ -92,25 +68,16 @@ class PIDController:
     def differentiate(
         error: float, error_prev: float, diff_prev: float, dt: float, tau: float = None
     ):
-        """
-        Computes the derivative of the error with filtering.
+        """Computes the derivative of the error with filtering.
 
-        Parameters
-        ----------
-        error : float
-            Current error value.
-        error_prev : float
-            Previous error value.
-        diff_prev : float
-            Previous derivative value.
-        dt : float
-            Time step.
-        tau : float, optional
-            Time constant for filtering, by default calculated as 5 times dt.
+        Args:
+            error: Current error value.
+            error_prev: Previous error value.
+            diff_prev: Previous derivative value.
+            dt: Time step.
+            tau: Time constant for filtering, by default calculated as 5 times dt.
 
-        Returns
-        -------
-        float
+        Returns:
             Updated derivative value.
         """
         if tau is None:
@@ -119,19 +86,14 @@ class PIDController:
         return alpha * diff_prev + (2.0 / (2.0 * tau + dt)) * (error - error_prev)
 
     def update(self, error: float, dt):
-        """
-        Updates the PID controller with a new command and state, computes the control output.
+        """Updates the PID controller with a new command and state, computes the control output.
 
-        Parameters
-        ----------
-        error : float
-            Error to minimize with the controller, calculated as `error = x_ref - x`
-        dt : float
-            Time step.
+        Args:
+            error: Error to minimize with the controller, calculated as `error = x_ref -
+                x`
+            dt: Time step.
 
-        Returns
-        -------
-        float
+        Returns:
             The control output.
         """
         # Proportional term
@@ -162,9 +124,7 @@ class PIDController:
         return u
 
     def reset(self):
-        """
-        Resets the PID controller state (error, integral, derivative).
-        """
+        """Resets the PID controller state (error, integral, derivative)."""
         self.prev_error = 0.0
         self.prev_intg = 0.0
         self.prev_diff = 0.0

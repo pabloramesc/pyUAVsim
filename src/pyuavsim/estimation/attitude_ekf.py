@@ -5,14 +5,15 @@ from .ekf import ExtendedKalmanFilter
 
 
 class AttitudeEKF:
-    """
-    x = [roll, pitch]
-    u = [p, q, r, Va]
-    z = [ax, ay, az]
-    f(x, u) -> d(roll, pitch)/dt
-    h(x, u) -> [accel_x, accel_y, accel_z]
-    F_jacobian = ∂f/∂x
-    H_jacobian = ∂h/∂x
+    """Extended Kalman filter for aircraft attitude.
+
+        x = [roll, pitch]
+        u = [p, q, r, Va]
+        z = [ax, ay, az]
+        f(x, u) -> d(roll, pitch)/dt
+        h(x, u) -> [accel_x, accel_y, accel_z]
+        F_jacobian = ∂f/∂x
+        H_jacobian = ∂h/∂x
     """
 
     def __init__(

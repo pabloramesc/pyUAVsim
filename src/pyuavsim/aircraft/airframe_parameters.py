@@ -12,170 +12,89 @@ from dataclasses import dataclass, asdict
 
 @dataclass
 class AirframeParameters:
-    """
-    Dataclass to store airframe parameters including physical parameters, motor parameters,
-    aerodynamic coefficients, and dimensionless coefficients.
+    """Store physical, motor, aerodynamic, and dimensionless airframe parameters.
 
-    Attributes
-    ----------
-    m : float
-        Mass of the aircraft in kilograms.
-    Jx : float
-        Moment of inertia about the x-axis in kg-m^2.
-    Jy : float
-        Moment of inertia about the y-axis in kg-m^2.
-    Jz : float
-        Moment of inertia about the z-axis in kg-m^2.
-    Jxz : float
-        Product of inertia in kg-m^2.
-    S : float
-        Wing area in square meters.
-    b : float
-        Wingspan in meters.
-    c : float
-        Mean aerodynamic chord in meters.
-    e : float
-        Oswald efficiency factor (dimensionless).
-    rho : float
-        Air density in kg/m^3.
-    Vmax : float
-        Maximum voltage for the motor in volts.
-    Dprop : float
-        Propeller diameter in meters.
-    KV : float
-        Motor velocity constant in V-s/rad.
-    KQ : float
-        Motor torque constant in N-m.
-    Rmotor : float
-        Motor resistance in Ohms.
-    i0 : float
-        No-load current in Amperes.
-    CQ2 : float
-        Quadratic coefficient for motor torque (dimensionless).
-    CQ1 : float
-        Linear coefficient for motor torque (dimensionless).
-    CQ0 : float
-        Constant term for motor torque (dimensionless).
-    CT2 : float
-        Quadratic coefficient for motor thrust (dimensionless).
-    CT1 : float
-        Linear coefficient for motor thrust (dimensionless).
-    CT0 : float
-        Constant term for motor thrust (dimensionless).
-    alpha0 : float
-        Zero-lift angle of attack in radians.
-    M : float
-        Lift sigmoid function transition rate.
-    CL_0 : float
-        Coefficient of lift at zero angle of attack.
-    CL_alpha : float
-        Slope of the lift coefficient versus angle of attack curve.
-    CL_q : float
-        Slope of the lift coefficient versus pitch rate curve.
-    CL_delta_e : float
-        Slope of the lift coefficient versus elevator deflection curve.
-    CD_0 : float
-        Coefficient of drag at zero lift.
-    CD_alpha : float
-        Slope of the drag coefficient versus angle of attack curve.
-    CD_p : float
-        Parasitic drag coefficient due to roll rate.
-    CD_q : float
-        Slope of the drag coefficient versus pitch rate curve.
-    CD_delta_e : float
-        Slope of the drag coefficient versus elevator deflection curve.
-    Cm_0 : float
-        Pitching moment coefficient at zero angle of attack.
-    Cm_alpha : float
-        Slope of the pitching moment coefficient versus angle of attack curve.
-    Cm_q : float
-        Slope of the pitching moment coefficient versus pitch rate curve.
-    Cm_delta_e : float
-        Slope of the pitching moment coefficient versus elevator deflection curve.
-    CY_0 : float
-        Side force coefficient at zero sideslip angle.
-    CY_beta : float
-        Side force coefficient due to sideslip angle.
-    CY_p : float
-        Side force coefficient due to roll rate.
-    CY_r : float
-        Side force coefficient due to yaw rate.
-    CY_delta_a : float
-        Side force coefficient due to aileron deflection.
-    CY_delta_r : float
-        Side force coefficient due to rudder deflection.
-    Cl_0 : float
-        Rolling moment coefficient at zero sideslip angle.
-    Cl_beta : float
-        Rolling moment coefficient due to sideslip angle.
-    Cl_p : float
-        Rolling moment coefficient due to roll rate.
-    Cl_r : float
-        Rolling moment coefficient due to yaw rate.
-    Cl_delta_a : float
-        Rolling moment coefficient due to aileron deflection.
-    Cl_delta_r : float
-        Rolling moment coefficient due to rudder deflection.
-    Cn_0 : float
-        Yawing moment coefficient at zero sideslip angle.
-    Cn_beta : float
-        Yawing moment coefficient due to sideslip angle.
-    Cn_p : float
-        Yawing moment coefficient due to roll rate.
-    Cn_r : float
-        Yawing moment coefficient due to yaw rate.
-    Cn_delta_a : float
-        Yawing moment coefficient due to aileron deflection.
-    Cn_delta_r : float
-        Yawing moment coefficient due to rudder deflection.
-    AR : float
-        Wing aspect ratio, calculated as b^2 / S.
-    J : np.ndarray
-        Inertia matrix of the aircraft.
-    Jinv : np.ndarray
-        Inverse of the inertia matrix.
-    Gamma : float
-        Gamma parameter for calculating aerodynamic coefficients.
-    Gamma1 : float
-        Gamma1 parameter for calculating aerodynamic coefficients.
-    Gamma2 : float
-        Gamma2 parameter for calculating aerodynamic coefficients.
-    Gamma3 : float
-        Gamma3 parameter for calculating aerodynamic coefficients.
-    Gamma4 : float
-        Gamma4 parameter for calculating aerodynamic coefficients.
-    Gamma5 : float
-        Gamma5 parameter for calculating aerodynamic coefficients.
-    Gamma6 : float
-        Gamma6 parameter for calculating aerodynamic coefficients.
-    Gamma7 : float
-        Gamma7 parameter for calculating aerodynamic coefficients.
-    Gamma8 : float
-        Gamma8 parameter for calculating aerodynamic coefficients.
-    Cp_0 : float
-        Coefficient for roll dynamics.
-    Cp_beta : float
-        Coefficient for roll dynamics due to sideslip.
-    Cp_p : float
-        Coefficient for roll dynamics due to roll rate.
-    Cp_r : float
-        Coefficient for roll dynamics due to yaw rate.
-    Cp_delta_a : float
-        Coefficient for roll dynamics due to aileron deflection.
-    Cp_delta_r : float
-        Coefficient for roll dynamics due to rudder deflection.
-    Cr_0 : float
-        Coefficient for yaw dynamics.
-    Cr_beta : float
-        Coefficient for yaw dynamics due to sideslip.
-    Cr_p : float
-        Coefficient for yaw dynamics due to roll rate.
-    Cr_r : float
-        Coefficient for yaw dynamics due to yaw rate.
-    Cr_delta_a : float
-        Coefficient for yaw dynamics due to aileron deflection.
-    Cr_delta_r : float
-        Coefficient for yaw dynamics due to rudder deflection.
+    Attributes:
+        m: Mass of the aircraft in kilograms.
+        Jx: Moment of inertia about the x-axis in kg-m^2.
+        Jy: Moment of inertia about the y-axis in kg-m^2.
+        Jz: Moment of inertia about the z-axis in kg-m^2.
+        Jxz: Product of inertia in kg-m^2.
+        S: Wing area in square meters.
+        b: Wingspan in meters.
+        c: Mean aerodynamic chord in meters.
+        e: Oswald efficiency factor (dimensionless).
+        rho: Air density in kg/m^3.
+        Vmax: Maximum voltage for the motor in volts.
+        Dprop: Propeller diameter in meters.
+        KV: Motor velocity constant in V-s/rad.
+        KQ: Motor torque constant in N-m.
+        Rmotor: Motor resistance in Ohms.
+        i0: No-load current in Amperes.
+        CQ2: Quadratic coefficient for motor torque (dimensionless).
+        CQ1: Linear coefficient for motor torque (dimensionless).
+        CQ0: Constant term for motor torque (dimensionless).
+        CT2: Quadratic coefficient for motor thrust (dimensionless).
+        CT1: Linear coefficient for motor thrust (dimensionless).
+        CT0: Constant term for motor thrust (dimensionless).
+        alpha0: Zero-lift angle of attack in radians.
+        M: Lift sigmoid function transition rate.
+        CL_0: Coefficient of lift at zero angle of attack.
+        CL_alpha: Slope of the lift coefficient versus angle of attack curve.
+        CL_q: Slope of the lift coefficient versus pitch rate curve.
+        CL_delta_e: Slope of the lift coefficient versus elevator deflection curve.
+        CD_0: Coefficient of drag at zero lift.
+        CD_alpha: Slope of the drag coefficient versus angle of attack curve.
+        CD_p: Parasitic drag coefficient due to roll rate.
+        CD_q: Slope of the drag coefficient versus pitch rate curve.
+        CD_delta_e: Slope of the drag coefficient versus elevator deflection curve.
+        Cm_0: Pitching moment coefficient at zero angle of attack.
+        Cm_alpha: Slope of the pitching moment coefficient versus angle of attack curve.
+        Cm_q: Slope of the pitching moment coefficient versus pitch rate curve.
+        Cm_delta_e: Slope of the pitching moment coefficient versus elevator deflection
+            curve.
+        CY_0: Side force coefficient at zero sideslip angle.
+        CY_beta: Side force coefficient due to sideslip angle.
+        CY_p: Side force coefficient due to roll rate.
+        CY_r: Side force coefficient due to yaw rate.
+        CY_delta_a: Side force coefficient due to aileron deflection.
+        CY_delta_r: Side force coefficient due to rudder deflection.
+        Cl_0: Rolling moment coefficient at zero sideslip angle.
+        Cl_beta: Rolling moment coefficient due to sideslip angle.
+        Cl_p: Rolling moment coefficient due to roll rate.
+        Cl_r: Rolling moment coefficient due to yaw rate.
+        Cl_delta_a: Rolling moment coefficient due to aileron deflection.
+        Cl_delta_r: Rolling moment coefficient due to rudder deflection.
+        Cn_0: Yawing moment coefficient at zero sideslip angle.
+        Cn_beta: Yawing moment coefficient due to sideslip angle.
+        Cn_p: Yawing moment coefficient due to roll rate.
+        Cn_r: Yawing moment coefficient due to yaw rate.
+        Cn_delta_a: Yawing moment coefficient due to aileron deflection.
+        Cn_delta_r: Yawing moment coefficient due to rudder deflection.
+        AR: Wing aspect ratio, calculated as b^2 / S.
+        J: Inertia matrix of the aircraft.
+        Jinv: Inverse of the inertia matrix.
+        Gamma: Gamma parameter for calculating aerodynamic coefficients.
+        Gamma1: Gamma1 parameter for calculating aerodynamic coefficients.
+        Gamma2: Gamma2 parameter for calculating aerodynamic coefficients.
+        Gamma3: Gamma3 parameter for calculating aerodynamic coefficients.
+        Gamma4: Gamma4 parameter for calculating aerodynamic coefficients.
+        Gamma5: Gamma5 parameter for calculating aerodynamic coefficients.
+        Gamma6: Gamma6 parameter for calculating aerodynamic coefficients.
+        Gamma7: Gamma7 parameter for calculating aerodynamic coefficients.
+        Gamma8: Gamma8 parameter for calculating aerodynamic coefficients.
+        Cp_0: Coefficient for roll dynamics.
+        Cp_beta: Coefficient for roll dynamics due to sideslip.
+        Cp_p: Coefficient for roll dynamics due to roll rate.
+        Cp_r: Coefficient for roll dynamics due to yaw rate.
+        Cp_delta_a: Coefficient for roll dynamics due to aileron deflection.
+        Cp_delta_r: Coefficient for roll dynamics due to rudder deflection.
+        Cr_0: Coefficient for yaw dynamics.
+        Cr_beta: Coefficient for yaw dynamics due to sideslip.
+        Cr_p: Coefficient for yaw dynamics due to roll rate.
+        Cr_r: Coefficient for yaw dynamics due to yaw rate.
+        Cr_delta_a: Coefficient for yaw dynamics due to aileron deflection.
+        Cr_delta_r: Coefficient for yaw dynamics due to rudder deflection.
     """
 
     # Physical parameters
@@ -307,17 +226,12 @@ class AirframeParameters:
 
 
 def load_airframe_parameters_from_json(file_path):
-    """
-    Load AirframeParameters data from a JSON file.
+    """Load AirframeParameters data from a JSON file.
 
-    Parameters:
-    -----------
-    file_path : str
-        Path to the JSON file containing the parameters.
+    Args:
+        file_path: Path to the JSON file containing the parameters.
 
     Returns:
-    --------
-    AirframeParameters
         Instance of AirframeParameters populated with data from the JSON file.
     """
     with open(file_path, "r") as f:
@@ -327,17 +241,12 @@ def load_airframe_parameters_from_json(file_path):
 
 
 def load_airframe_parameters_from_yaml(file_path):
-    """
-    Load AirframeParameters data from a YAML file.
+    """Load AirframeParameters data from a YAML file.
 
-    Parameters:
-    -----------
-    file_path : str
-        Path to the YAML file containing the parameters.
+    Args:
+        file_path: Path to the YAML file containing the parameters.
 
     Returns:
-    --------
-    AirframeParameters
         Instance of AirframeParameters populated with data from the YAML file.
     """
     with open(file_path, "r") as f:
@@ -347,17 +256,12 @@ def load_airframe_parameters_from_yaml(file_path):
 
 
 def load_airframe_parameters_from_toml(file_path):
-    """
-    Load AirframeParameters data from a TOML file.
+    """Load AirframeParameters data from a TOML file.
 
-    Parameters:
-    -----------
-    file_path : str
-        Path to the TOML file containing the parameters.
+    Args:
+        file_path: Path to the TOML file containing the parameters.
 
     Returns:
-    --------
-    AirframeParameters
         Instance of AirframeParameters populated with data from the TOML file.
     """
     data = toml.load(file_path)

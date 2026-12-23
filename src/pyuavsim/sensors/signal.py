@@ -4,25 +4,15 @@ import numpy as np
 
 
 def extend_data(t: np.ndarray, data: np.ndarray, sample_rate: float) -> np.ndarray:
-    """
-    Interpolate random spaced data to get uniformally sapaced data.
+    """Interpolate random spaced data to get uniformally sapaced data.
 
-    Arguments
-    ---------
-    t : np.ndarray
-        N size array with time of each sample.
+    Args:
+        t: N size array with time of each sample.
+        data: N-by-D array with N samples of D dimensions of original data.
+        sample_rate: Desired frequency to space the interpolated data.
 
-    data : np.ndarray
-        N-by-D array with N samples of D dimensions of original data.
-
-    sample_rate : float
-        Desired frequency to space the interpolated data.
-
-    Returns
-    -------
-    np.ndarray
+    Returns:
         M-by-D array with M samples of D dimensions of interpolated data.
-
     """
     t_min = np.amin(t)
     t_max = np.amax(t)
@@ -33,50 +23,31 @@ def extend_data(t: np.ndarray, data: np.ndarray, sample_rate: float) -> np.ndarr
 
 
 def saturate(val: np.ndarray, min_val: float, max_val: float):
-    """
-    Saturated input data to simulate measurement saturation.
+    """Saturated input data to simulate measurement saturation.
 
-    Arguments
-    ---------
-    val : np.ndarray
-        Input data to saturate.
+    Args:
+        val: Input data to saturate.
+        min_val: Minimum value of the saturated data to output.
+        max_val: Maximum value of the saturated data to output.
 
-    min_val : float
-        Minimum value of the saturated data to output.
-
-    max_val : float
-        Maximum value of the saturated data to output.
-
-    Returns
-    -------
-    np.ndarray
+    Returns:
         N array with saturated data.
-
     """
     sat_val = np.clip(val, min_val, max_val)
     return sat_val
 
 
 def digitalize(val: np.ndarray | float, full_scale: float, bits: int) -> np.ndarray:
-    """
-    Digitalize data to simulate quantization of and ADC (Analog-to-Digital-Converter).
+    """Digitalize data to simulate quantization of and ADC (Analog-to-Digital-Converter).
 
-    Arguments
-    ---------
-    val : np.ndarray
-        Input data to digitalize.
+    Args:
+        val: Input data to digitalize.
+        full_scale: Amplitude of the output data. Maximum output will be +full_scale
+            while minimum output will be -full_scale.
+        bits: Number of bits of the converter.
 
-    full_scale : float
-        Amplitude of the output data. Maximum output will be +full_scale while minimum output will be -full_scale.
-
-    bits : integer
-        Number of bits of the converter.
-
-    Returns
-    -------
-    np.ndarray
+    Returns:
         N array with digitalized data.
-
     """
     # transfer_function = np.linspace(-full_scale, full_scale, 2**bits)
     # bin_indices = np.digitize(val, transfer_function, right=True)

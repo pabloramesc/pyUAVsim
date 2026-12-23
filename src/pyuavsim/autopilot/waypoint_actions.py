@@ -10,60 +10,44 @@ DEFAULT_RADIUS = 100.0
 
 
 class WaypointAction(ABC):
-    """
-    Abstract base class for waypoint actions.
+    """Abstract base class for waypoint actions.
 
-    Attributes
-    ----------
-    params : tuple
-        Stores the parameters for the action.
+    Attributes:
+        params: Stores the parameters for the action.
     """
 
     def __init__(self, *params) -> None:
-        """
-        Initialize the WaypointAction.
+        """Initialize the WaypointAction.
 
-        Parameters
-        ----------
-        *params : tuple
-            Parameters for the specific waypoint action.
+        Args:
+            *params: Parameters for the specific waypoint action.
         """
         self.params = params
 
     @abstractmethod
     def execute(self, *args, **kwargs) -> None:
-        """
-        Execute the action. Must be implemented in each subclass.
-        """
+        """Execute the action. Must be implemented in each subclass."""
         pass
 
     @abstractmethod
     def restart(self) -> None:
-        """
-        Restarts the action. This should reset any internal state.
-        """
+        """Restarts the action. This should reset any internal state."""
         pass
 
     @abstractmethod
     def is_done(self) -> bool:
-        """
-        Checks whether the action is complete.
+        """Checks whether the action is complete.
 
-        Returns
-        -------
-        bool
+        Returns:
             True if the action is done, False otherwise.
         """
         pass
 
     @abstractmethod
     def has_failed(self) -> bool:
-        """
-        Checks if the action has failed.
+        """Checks if the action has failed.
 
-        Returns
-        -------
-        bool
+        Returns:
             True if the action has failed, False otherwise.
         """
         # TODO: implement waypoint actions' fail conditions
@@ -74,27 +58,21 @@ class WaypointAction(ABC):
 
 
 class OrbitUnlimited(WaypointAction):
-    """
-    Orbit around a waypoint indefinitely.
+    """Orbit around a waypoint indefinitely.
 
-    Attributes
-    ----------
-    radius : float
-        The radius of the orbit.
-    direction : int
-        The direction of the orbit (1 for clockwise, -1 for counterclockwise).
+    Attributes:
+        radius: The radius of the orbit.
+        direction: The direction of the orbit (1 for clockwise, -1 for
+            counterclockwise).
     """
 
     def __init__(self, radius: float = DEFAULT_RADIUS, direction: int = 1) -> None:
-        """
-        Initialize the OrbitUnlimited action.
+        """Initialize the OrbitUnlimited action.
 
-        Parameters
-        ----------
-        radius : float, optional
-            The radius of the orbit (default is 100.0).
-        direction : int, optional
-            The direction of the orbit (1 for clockwise, -1 for counterclockwise; default is 1).
+        Args:
+            radius: The radius of the orbit (default is 100.0).
+            direction: The direction of the orbit (1 for clockwise, -1 for
+                counterclockwise; default is 1).
         """
         super().__init__(radius, direction)
         self.radius = radius
@@ -109,58 +87,43 @@ class OrbitUnlimited(WaypointAction):
         return None
 
     def is_done(self) -> bool:
-        """
-        Checks whether the orbit action is complete.
+        """Checks whether the orbit action is complete.
 
-        Returns
-        -------
-        bool
+        Returns:
             Always returns False since it orbits indefinitely.
         """
         return False
 
     def has_failed(self) -> bool:
-        """
-        Checks if the orbit action has failed.
+        """Checks if the orbit action has failed.
 
-        Returns
-        -------
-        bool
+        Returns:
             Always returns False since it cannot fail.
         """
         return False
 
 
 class OrbitTime(WaypointAction):
-    """
-    Orbit around a waypoint for a specified amount of time.
+    """Orbit around a waypoint for a specified amount of time.
 
-    Attributes
-    ----------
-    time : float
-        The duration for which to orbit.
-    radius : float
-        The radius of the orbit.
-    direction : int
-        The direction of the orbit (1 for clockwise, -1 for counterclockwise).
-    elapsed_time : float
-        The accumulated time spent orbiting.
+    Attributes:
+        time: The duration for which to orbit.
+        radius: The radius of the orbit.
+        direction: The direction of the orbit (1 for clockwise, -1 for
+            counterclockwise).
+        elapsed_time: The accumulated time spent orbiting.
     """
 
     def __init__(
         self, time: float, radius: float = DEFAULT_RADIUS, direction: int = 1
     ) -> None:
-        """
-        Initialize the OrbitTime action.
+        """Initialize the OrbitTime action.
 
-        Parameters
-        ----------
-        time : float
-            The duration for which to orbit.
-        radius : float, optional
-            The radius of the orbit (default is 100.0).
-        direction : int, optional
-            The direction of the orbit (1 for clockwise, -1 for counterclockwise; default is 1).
+        Args:
+            time: The duration for which to orbit.
+            radius: The radius of the orbit (default is 100.0).
+            direction: The direction of the orbit (1 for clockwise, -1 for
+                counterclockwise; default is 1).
         """
         super().__init__(time, radius, direction)
         self.time = time
@@ -170,13 +133,10 @@ class OrbitTime(WaypointAction):
         self.elapsed_time = 0.0
 
     def execute(self, dt: float) -> None:
-        """
-        Updates the elapsed time for the orbit action.
+        """Updates the elapsed time for the orbit action.
 
-        Parameters
-        ----------
-        dt : float
-            The time step to add to the elapsed time.
+        Args:
+            dt: The time step to add to the elapsed time.
         """
         self.elapsed_time += dt
 
@@ -185,58 +145,43 @@ class OrbitTime(WaypointAction):
         self.elapsed_time = 0.0
 
     def is_done(self) -> bool:
-        """
-        Checks whether the orbit action is complete.
+        """Checks whether the orbit action is complete.
 
-        Returns
-        -------
-        bool
+        Returns:
             True if the elapsed time exceeds the specified duration, False otherwise.
         """
         return self.elapsed_time >= self.time
 
     def has_failed(self) -> bool:
-        """
-        Checks if the orbit action has failed.
+        """Checks if the orbit action has failed.
 
-        Returns
-        -------
-        bool
+        Returns:
             Always returns False since it cannot fail.
         """
         return False
 
 
 class OrbitTurns(WaypointAction):
-    """
-    Orbit around a waypoint for a specified number of turns.
+    """Orbit around a waypoint for a specified number of turns.
 
-    Attributes
-    ----------
-    turns : int
-        The number of turns to complete.
-    radius : float
-        The radius of the orbit.
-    direction : int
-        The direction of the orbit (1 for clockwise, -1 for counterclockwise).
-    completed_turns : float
-        The number of completed turns.
+    Attributes:
+        turns: The number of turns to complete.
+        radius: The radius of the orbit.
+        direction: The direction of the orbit (1 for clockwise, -1 for
+            counterclockwise).
+        completed_turns: The number of completed turns.
     """
 
     def __init__(
         self, turns: float, radius: float = DEFAULT_RADIUS, direction: int = 1
     ) -> None:
-        """
-        Initialize the OrbitTurns action.
+        """Initialize the OrbitTurns action.
 
-        Parameters
-        ----------
-        turns : float
-            The number of turns to complete.
-        radius : float, optional
-            The radius of the orbit (default is 100.0).
-        direction : int, optional
-            The direction of the orbit (1 for clockwise, -1 for counterclockwise; default is 1).
+        Args:
+            turns: The number of turns to complete.
+            radius: The radius of the orbit (default is 100.0).
+            direction: The direction of the orbit (1 for clockwise, -1 for
+                counterclockwise; default is 1).
         """
         super().__init__(turns, radius, direction)
         self.turns = turns
@@ -248,13 +193,10 @@ class OrbitTurns(WaypointAction):
         self.completed_turns = 0.0
 
     def execute(self, ang_pos: float) -> None:
-        """
-        Updates the accumulated angular position based on the current angular position.
+        """Updates the accumulated angular position based on the current angular position.
 
-        Parameters
-        ----------
-        ang_pos : float
-            The current angular position of the vehicle.
+        Args:
+            ang_pos: The current angular position of the vehicle.
         """
         if self._prev_ang_pos is not None:
             ang_pos_inc = diff_angle_pi(ang_pos, self._prev_ang_pos)
@@ -271,58 +213,44 @@ class OrbitTurns(WaypointAction):
         self.completed_turns = 0.0
 
     def is_done(self) -> bool:
-        """
-        Checks whether the orbit action is complete.
+        """Checks whether the orbit action is complete.
 
-        Returns
-        -------
-        bool
-            True if the number of completed turns meets or exceeds the specified number of turns, False otherwise.
+        Returns:
+            True if the number of completed turns meets or exceeds the specified number
+            of turns, False otherwise.
         """
         return self.completed_turns >= self.turns
 
     def has_failed(self) -> bool:
-        """
-        Checks if the orbit action has failed.
+        """Checks if the orbit action has failed.
 
-        Returns
-        -------
-        bool
+        Returns:
             Always returns False since it cannot fail.
         """
         return False
 
 
 class OrbitAlt(WaypointAction):
-    """
-    Orbit around a waypoint while maintaining a specified altitude.
+    """Orbit around a waypoint while maintaining a specified altitude.
 
-    Attributes
-    ----------
-    altitude : float
-        The altitude to maintain during the orbit.
-    radius : float
-        The radius of the orbit.
-    direction : int
-        The direction of the orbit (1 for clockwise, -1 for counterclockwise).
-    current_altitude : float or None
-        The current altitude of the vehicle.
+    Attributes:
+        altitude: The altitude to maintain during the orbit.
+        radius: The radius of the orbit.
+        direction: The direction of the orbit (1 for clockwise, -1 for
+            counterclockwise).
+        current_altitude: The current altitude of the vehicle.
     """
 
     def __init__(
         self, altitude: float, radius: float = DEFAULT_RADIUS, direction: int = 1
     ) -> None:
-        """
-        Initialize the OrbitAlt action.
+        """Initialize the OrbitAlt action.
 
-        Parameters
-        ----------
-        altitude : float
-            The altitude to maintain during the orbit.
-        radius : float, optional
-            The radius of the orbit (default is 100.0).
-        direction : int, optional
-            The direction of the orbit (1 for clockwise, -1 for counterclockwise; default is 1).
+        Args:
+            altitude: The altitude to maintain during the orbit.
+            radius: The radius of the orbit (default is 100.0).
+            direction: The direction of the orbit (1 for clockwise, -1 for
+                counterclockwise; default is 1).
         """
         super().__init__(altitude, radius, direction)
         self.altitude = altitude
@@ -332,13 +260,10 @@ class OrbitAlt(WaypointAction):
         self.current_altitude: float = None
 
     def execute(self, alt: float) -> None:
-        """
-        Updates the current altitude of the vehicle.
+        """Updates the current altitude of the vehicle.
 
-        Parameters
-        ----------
-        alt : float
-            The current altitude of the vehicle.
+        Args:
+            alt: The current altitude of the vehicle.
         """
         self.current_altitude = alt
 
@@ -347,13 +272,11 @@ class OrbitAlt(WaypointAction):
         self.current_altitude = None
 
     def is_done(self) -> bool:
-        """
-        Checks whether the orbit action is complete.
+        """Checks whether the orbit action is complete.
 
-        Returns
-        -------
-        bool
-            True if the current altitude meets or exceeds the specified altitude, False otherwise.
+        Returns:
+            True if the current altitude meets or exceeds the specified altitude, False
+            otherwise.
         """
         if self.current_altitude is None:
             return False
@@ -362,41 +285,30 @@ class OrbitAlt(WaypointAction):
         )  # altitude tolerance of 1 meter
 
     def has_failed(self) -> bool:
-        """
-        Checks if the orbit action has failed.
+        """Checks if the orbit action has failed.
 
-        Returns
-        -------
-        bool
+        Returns:
             Always returns False since it cannot fail.
         """
         return False
 
 
 class GoWaypoint(WaypointAction):
-    """
-    Move to a specific waypoint.
+    """Move to a specific waypoint.
 
-    Attributes
-    ----------
-    wp_id : int
-        The identifier of the waypoint.
-    repeat : int
-        The number of times to repeat the action (-1 for infinite repeats).
-    repeat_count : int
-        The number of repeats that have occurred.
+    Attributes:
+        wp_id: The identifier of the waypoint.
+        repeat: The number of times to repeat the action (-1 for infinite repeats).
+        repeat_count: The number of repeats that have occurred.
     """
 
     def __init__(self, wp_id: int, repeat: int = -1) -> None:
-        """
-        Initialize the GoWaypoint action.
+        """Initialize the GoWaypoint action.
 
-        Parameters
-        ----------
-        wp_id : int
-            The identifier of the waypoint to go to.
-        repeat : int, optional
-            The number of times to repeat the action (-1 for infinite repeats; default is -1).
+        Args:
+            wp_id: The identifier of the waypoint to go to.
+            repeat: The number of times to repeat the action (-1 for infinite repeats;
+                default is -1).
         """
         super().__init__(wp_id, repeat)
         self.wp_id = wp_id
@@ -411,41 +323,31 @@ class GoWaypoint(WaypointAction):
         self._is_done = True
 
     def restart(self) -> None:
-        """
-        Restart the action. The counter is not reset, but the action is marked as not done.
-        """
+        """Restart the action. The counter is not reset, but the action is marked as not done."""
         self._is_done = False
 
     def is_done(self) -> bool:
-        """
-        Check if the action is complete.
+        """Check if the action is complete.
 
-        Returns
-        -------
-        bool
+        Returns:
             True if the action is complete, False otherwise.
         """
         return self._is_done
 
     def has_failed(self) -> bool:
-        """
-        Check if the action has failed.
+        """Check if the action has failed.
 
-        Returns
-        -------
-        bool
+        Returns:
             Always returns False since it cannot fail.
         """
         return False
 
     def has_pending_jumps(self) -> bool:
-        """
-        Check if there are pending jumps to the waypoint.
+        """Check if there are pending jumps to the waypoint.
 
-        Returns
-        -------
-        bool
-            True if there are pending jumps (infinite repeats or remaining repeats), False otherwise.
+        Returns:
+            True if there are pending jumps (infinite repeats or remaining repeats),
+            False otherwise.
         """
         if self.repeat < 0:
             return True  # do infinite jumps
@@ -454,23 +356,17 @@ class GoWaypoint(WaypointAction):
 
 
 class SetAirspeed(WaypointAction):
-    """
-    Set the airspeed of the vehicle.
+    """Set the airspeed of the vehicle.
 
-    Attributes
-    ----------
-    airspeed : float
-        The target airspeed to set.
+    Attributes:
+        airspeed: The target airspeed to set.
     """
 
     def __init__(self, airspeed: float) -> None:
-        """
-        Initialize the SetAirspeed action.
+        """Initialize the SetAirspeed action.
 
-        Parameters
-        ----------
-        airspeed : float
-            The target airspeed to set.
+        Args:
+            airspeed: The target airspeed to set.
         """
         super().__init__(airspeed)
         self.airspeed = airspeed
@@ -486,23 +382,17 @@ class SetAirspeed(WaypointAction):
         self._is_done = False
 
     def is_done(self) -> bool:
-        """
-        Checks whether the action is complete.
+        """Checks whether the action is complete.
 
-        Returns
-        -------
-        bool
+        Returns:
             True if the action is complete, False otherwise.
         """
         return self._is_done
 
     def has_failed(self) -> bool:
-        """
-        Checks if the action has failed.
+        """Checks if the action has failed.
 
-        Returns
-        -------
-        bool
+        Returns:
             Always returns False since it cannot fail.
         """
         return False

@@ -7,34 +7,28 @@ from pyuavsim.math.numeric_integration import rk4
 
 
 class TransferFunction:
-    """
-    A class to represent a transfer function.
+    """A class to represent a transfer function.
 
-    Attributes
-    ----------
-    num : np.ndarray
-        N-size array representing the numerator coefficients of the transfer function.
-    den : np.ndarray
-        N-size array representing the denominator coefficients of the transfer function.
-    order : int
-        The order of the transfer function, which is the degree of the denominator.
+    Attributes:
+        num: N-size array representing the numerator coefficients of the transfer
+            function.
+        den: N-size array representing the denominator coefficients of the transfer
+            function.
+        order: The order of the transfer function, which is the degree of the
+            denominator.
     """
 
     def __init__(self, num: np.ndarray, den: np.ndarray):
-        """
-        Initialize the Transfer Function with numerator and denominator coefficients.
+        """Initialize the Transfer Function with numerator and denominator coefficients.
 
-        Parameters
-        ----------
-        num : np.ndarray
-            N-by-1 array representing the numerator coefficients of the transfer function.
-        den : np.ndarray
-            N-by-1 array representing the denominator coefficients of the transfer function.
+        Args:
+            num: N-by-1 array representing the numerator coefficients of the transfer
+                function.
+            den: N-by-1 array representing the denominator coefficients of the transfer
+                function.
 
-        Raises
-        ------
-        ValueError
-            If the numerator or denominator array is empty.
+        Raises:
+            ValueError: If the numerator or denominator array is empty.
         """
         if len(num) == 0 or len(den) == 0:
             raise ValueError("Numerator and Denominator cannot be empty.")
@@ -53,23 +47,17 @@ class TransferFunction:
         return num, den
 
     def to_ccf(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-        """
-        Convert the transfer function to Controllable Canonical Form (CCF).
+        """Convert the transfer function to Controllable Canonical Form (CCF).
 
-        Returns
-        -------
-        A : np.ndarray
-            n-by-n state matrix (system dynamics matrix).
-        B : np.ndarray
-            n-by-1 input matrix.
-        C : np.ndarray
-            1-by-n output matrix.
-        D : np.ndarray
-            1-by-1 feedthrough matrix.
+        Returns:
+            A tuple containing:
+                - A: n-by-n state matrix (system dynamics matrix).
+                - B: n-by-1 input matrix.
+                - C: 1-by-n output matrix.
+                - D: 1-by-1 feedthrough matrix.
 
-        Notes
-        -----
-        In Controllable Canonical Form (CCF), the system's states are controllable from the input.
+        Notes:
+            In Controllable Canonical Form (CCF), the system's states are controllable from the input.
         """
         n = self.order
 
@@ -98,23 +86,17 @@ class TransferFunction:
         return A, B, C, D
 
     def to_ocf(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-        """
-        Convert the transfer function to Observable Canonical Form (OCF).
+        """Convert the transfer function to Observable Canonical Form (OCF).
 
-        Returns
-        -------
-        A : np.ndarray
-            n-by-n state matrix (system dynamics matrix).
-        B : np.ndarray
-            n-by-1 input matrix.
-        C : np.ndarray
-            1-by-n output matrix.
-        D : np.ndarray
-            1-by-1 feedthrough matrix.
+        Returns:
+            A tuple containing:
+                - A: n-by-n state matrix (system dynamics matrix).
+                - B: n-by-1 input matrix.
+                - C: 1-by-n output matrix.
+                - D: 1-by-1 feedthrough matrix.
 
-        Notes
-        -----
-        In Observable Canonical Form (OCF), the system's states are observable from the output.
+        Notes:
+            In Observable Canonical Form (OCF), the system's states are observable from the output.
         """
         n = self.order
 
