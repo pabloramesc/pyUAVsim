@@ -10,7 +10,7 @@ from pyuavsim.autopilot.mission_control import MissionControl
 from pyuavsim.autopilot.waypoints import load_waypoints_from_txt
 from pyuavsim.cli import SimConsole
 from pyuavsim.environment import Environment
-from pyuavsim.estimation import ModelInversionFilter
+from pyuavsim.estimation import FullStateEKF
 from pyuavsim.gui import AttitudePositionPanel
 from pyuavsim.sensors.sensor_system import StandardSensorSystem
 from pyuavsim.utils.simulation_clock import SimulationClock
@@ -24,7 +24,7 @@ params = load_airframe_parameters_from_yaml("config/aerosonde_parameters.yaml")
 waypoints = load_waypoints_from_txt("config/go_waypoint.wp")
 
 # Aircraft and trim
-environment = Environment(atmosphere="isa")
+environment = Environment(atmosphere="isa", wind_model="dryden")
 aircraft = AircraftDynamics(params, use_quat=True)
 true_state, trim_control = aircraft.trim(
     Va=airspeed, atmosphere=environment.atmosphere.sample(0.0)
@@ -36,7 +36,7 @@ config.calculate_control_gains(params, true_state, trim_control)
 
 # Subsystems
 sensors = StandardSensorSystem()
-estimator = ModelInversionFilter()
+estimator = FullStateEKF()
 mission = MissionControl(config)
 mission.initialize(waypoints, airspeed)
 controller = Autopilot(config)
@@ -52,8 +52,8 @@ while True:
     # Estimate state and compute controls
     measurements = sensors.update(true_state, clock.dt)
     estimated_state = estimator.update(measurements, clock.dt)
-    flight_cmd = mission.update(true_state, clock.dt)  # TODO: use estimated state
-    control, status = controller.update(true_state, flight_cmd, clock.dt)  # TODO: use estimated state
+    flight_cmd = mission.update(estimated_state, clock.dt)
+    control, status = controller.update(estimated_state, flight_cmd, clock.dt)
 
     # Apply controls and advance the aircraft
     effective_control = actuators.update(control, clock.dt)
