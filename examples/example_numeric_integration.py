@@ -1,9 +1,4 @@
-"""
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
-"""
+"""Compare numerical integration methods."""
 
 import numpy as np
 import matplotlib.pyplot as plt

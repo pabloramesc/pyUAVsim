@@ -1,9 +1,4 @@
-"""
-Copyright (c) 2024 Pablo Ramirez Escudero
-
-This software is released under the MIT License.
-https://opensource.org/licenses/MIT
-"""
+"""Simulate aircraft equations of motion and trim conditions."""
 
 import numpy as np
 from scipy.optimize import minimize

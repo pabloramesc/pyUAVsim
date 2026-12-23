@@ -1,9 +1,4 @@
-"""
-Copyright (c) 2024 Pablo Ramirez Escudero
-
-This software is released under the MIT License.
-https://opensource.org/licenses/MIT
-"""
+"""Demonstrate aircraft state estimation from simulated sensors."""
 
 import tqdm
 import numpy as np

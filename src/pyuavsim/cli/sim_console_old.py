@@ -1,9 +1,4 @@
-"""
-Copyright (c) 2024 Pablo Ramirez Escudero
-
-This software is released under the MIT License.
-https://opensource.org/licenses/MIT
-"""
+"""Display simulation information using the legacy console."""
 
 import numpy as np
 from rich.console import Console

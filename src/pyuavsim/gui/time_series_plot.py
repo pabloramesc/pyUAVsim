@@ -1,9 +1,4 @@
-"""
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
-"""
+"""Plot simulation values over time."""
 
 import numpy as np
 from matplotlib import pyplot as plt

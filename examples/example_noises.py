@@ -1,9 +1,4 @@
-"""
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
-"""
+"""Demonstrate sensor noise generation."""
 
 from matplotlib import pyplot as plt
 import numpy as np

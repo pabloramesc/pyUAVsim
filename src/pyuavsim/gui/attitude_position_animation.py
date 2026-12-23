@@ -1,9 +1,4 @@
-"""
- Copyright (c) 2025 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
-"""
+"""Animate aircraft attitude and position."""
 
 from matplotlib import pyplot as plt
 

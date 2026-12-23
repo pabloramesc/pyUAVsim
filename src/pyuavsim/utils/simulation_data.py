@@ -1,9 +1,4 @@
-"""
-Copyright (c) 2025 Pablo Ramirez Escudero
-
-This software is released under the MIT License.
-https://opensource.org/licenses/MIT
-"""
+"""Represent and transfer simulation data between components."""
 
 import time
 from dataclasses import dataclass

@@ -1,9 +1,4 @@
-"""
-Copyright (c) 2024 Pablo Ramirez Escudero
-
-This software is released under the MIT License.
-https://opensource.org/licenses/MIT
-"""
+"""Provide rotation matrices and orientation transformations."""
 
 import numpy as np
 from numpy import sin, cos

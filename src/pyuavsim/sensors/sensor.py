@@ -1,9 +1,4 @@
-"""
-Copyright (c) 2022 Pablo Ramirez Escudero
-
-This software is released under the MIT License.
-https://opensource.org/licenses/MIT
-"""
+"""Define the base sensor model and sampling behavior."""
 
 from abc import ABC, abstractmethod
 from collections import deque

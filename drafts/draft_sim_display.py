@@ -1,9 +1,4 @@
-"""
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
-"""
+"""Prototype for simultaneous 3D and orthographic trajectory views."""
 
 import matplotlib.pyplot as plt
 import numpy as np

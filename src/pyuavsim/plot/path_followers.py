@@ -1,9 +1,4 @@
-"""
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
-"""
+"""Visualize straight-line and orbit path following."""
 
 import numpy as np
 from matplotlib import pyplot as plt

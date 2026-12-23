@@ -1,9 +1,4 @@
-"""
- Copyright (c) 2024 Pablo Ramirez Escudero
- 
- This software is released under the MIT License.
- https://opensource.org/licenses/MIT
-"""
+"""Compute and plot root loci of transfer functions."""
 
 import numpy as np
 from numpy.typing import ArrayLike
