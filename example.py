@@ -57,8 +57,8 @@ while True:
 
     measurements = sensors.update(true_state, dt)
     estimated_state = estimator.update(measurements, dt)
-    flight_cmd = mission.update(true_state, dt)
-    control = controller.update(estimated_state, flight_cmd, dt)
+    flight_cmd = mission.update(true_state, dt)  # TODO: use estimated state
+    control = controller.update(true_state, flight_cmd, dt)  # TODO: use estimated state
 
     effective_control = actuators.update(control, dt)
     true_state = aircraft.update(true_state, effective_control, dt)
