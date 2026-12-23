@@ -1,5 +1,6 @@
 import numpy as np
 
+from ..environment.isa import isa_altitude, isa_density
 from ..math.angles import wrap_angle_2pi
 from ..sensors.sensor_reading import SensorReading, StandardSensorReadings
 from .alpha_filter import AlphaFilter
@@ -85,11 +86,8 @@ class ModelInversionFilter(EstimationFilter):
         self, baro: float, airspeed: float
     ) -> tuple[float, float]:
         """Convert filtered absolute and differential pressure to flight variables."""
-        g = 9.81  # m/s^2
-        rho = 1.225  # kg/m^3
-
-        altitude = (101325 - baro * 1e3) / (rho * g)
-        Va = np.sqrt(2 / rho * airspeed * 1e3)
+        altitude = isa_altitude(baro * 1e3)
+        Va = np.sqrt(2 * max(airspeed, 0.0) * 1e3 / isa_density(altitude))
         return altitude, Va.item()
 
     def _estimate_attitude_from_accel(self, accel: np.ndarray) -> tuple[float, float]:

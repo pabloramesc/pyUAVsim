@@ -25,7 +25,7 @@ def standard_readings() -> StandardSensorReadings:
         accel=reading([0.0, 0.0, -1.0]),
         gyro=reading([0.0, 0.0, 0.0]),
         baro=reading([101.325]),
-        airspeed=reading([0.5 * 1.225 * 25.0**2 / 1e3]),
+        airspeed=reading([0.5 * isa_density(0.0) * 25.0**2 / 1e3]),
         compass=reading([0.0]),
         gps=reading([10.0, 20.0, 30.0, 24.0, 90.0]),
     )
@@ -53,7 +53,7 @@ def test_estimated_state_interface():
     state = estimator.update(standard_readings(), dt=0.01)
 
     assert state.airspeed == pytest.approx(25.0)
-    assert state.altitude == pytest.approx(0.0)
+    assert state.altitude == pytest.approx(0.0, abs=1e-8)
     assert state.groundspeed == pytest.approx(24.0)
     assert state.course_angle == pytest.approx(np.pi / 2)
     assert state.yaw_rate == pytest.approx(0.0)
@@ -146,16 +146,10 @@ def test_model_inversion_holds_gps_position_between_samples():
     assert estimator.update(updated, dt=0.01).pn == pytest.approx(25.0)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="Constant-density inversion does not match the ISA-based sensors.",
-)
 @pytest.mark.parametrize(
-    "field,expected,tolerance", [("altitude", 1000.0, 0.1), ("airspeed", 25.0, 0.01)]
+    "altitude", [-500.0, 0.0, 1000.0, 3000.0, 12000.0]
 )
-def test_model_inversion_noiseless_isa_air_data(field, expected, tolerance):
-    altitude = 1000.0
+def test_model_inversion_noiseless_isa_air_data(altitude):
     airspeed = 25.0
     readings = replace(
         standard_readings(),
@@ -165,4 +159,5 @@ def test_model_inversion_noiseless_isa_air_data(field, expected, tolerance):
 
     estimate = ModelInversionFilter().update(readings, dt=0.01)
 
-    assert getattr(estimate, field) == pytest.approx(expected, abs=tolerance)
+    assert estimate.altitude == pytest.approx(altitude, abs=1e-6)
+    assert estimate.airspeed == pytest.approx(airspeed, abs=1e-6)

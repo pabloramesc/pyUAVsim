@@ -1,6 +1,7 @@
 """Calculate International Standard Atmosphere properties."""
 
 import numpy as np
+from scipy.optimize import brentq
 
 from pyuavsim.environment.constants import EARTH_GRAVITY_CONSTANT, FT2M, KELVIN0CELSIUS
 from pyuavsim.environment.isa_constants import *
@@ -155,6 +156,13 @@ def isa_density(alt: float) -> float:
     """
     _check_altitude(alt)
     return isa_pressure(alt) / (AIR_GAS_CONSTANT * isa_temperature(alt))
+
+
+def isa_altitude(pressure: float) -> float:
+    """Return ISA altitude (m) from absolute atmospheric pressure (Pa)."""
+    if not isa_pressure(ISA_MAX_ALTITUDE) <= pressure <= isa_pressure(ISA_MIN_ALTITUDE):
+        raise ValueError(f"Pressure {pressure} Pa is outside the supported ISA range.")
+    return brentq(lambda altitude: isa_pressure(altitude) - pressure, ISA_MIN_ALTITUDE, ISA_MAX_ALTITUDE)
 
 
 def isa_soundspeed(alt: float) -> float:
