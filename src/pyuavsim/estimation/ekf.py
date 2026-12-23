@@ -1,6 +1,10 @@
+"""Continuous-discrete extended Kalman filter for nonlinear systems."""
+
+from typing import Callable
+
 import numpy as np
-from typing import Callable, Optional
 from numpy.typing import NDArray
+
 from ..math.numeric_differentiation import jacobian
 
 FloatArray = NDArray[np.floating]
@@ -8,143 +12,98 @@ Array2Array = Callable[[FloatArray, FloatArray], FloatArray]
 
 
 class ExtendedKalmanFilter:
-    """Extended Kalman Filter (EKF) for nonlinear systems.
+    """Estimate a continuous state from discrete, possibly asynchronous measurements.
 
-    This class implements a standard Extended Kalman Filter using nonlinear
-    state-transition and measurement functions:
-
-        x_k = x_{k-1} + f(x_{k-1}, u_k) dt + w_k
-        z_k = h(x_k, u_k) + v_k
-
-    where w_k ~ N(0, Q) is process noise and v_k ~ N(0, R) is measurement noise.
-
-    The EKF linearizes the nonlinear functions around the current state estimate
-    using either user-provided analytic Jacobians or numerical Jacobians.
-
-    Attributes:
-        f: Nonlinear state-transition function f(x, u) → (n, 1).
-        h: Nonlinear observation function h(x, u) → (p, 1).
-        Q: Process noise covariance matrix (n × n).
-        R: Measurement noise covariance matrix (p × p).
-        P: State estimate covariance matrix (n × n).
-        x: Current state estimate (n × 1).
-        F_jac: Optional analytic Jacobian of f.
-        H_jac: Optional analytic Jacobian of h.
+    State, input and measurement vectors are one-dimensional. Q is the
+    continuous-time process noise covariance density, while each measurement
+    has its own discrete covariance R.
     """
 
     def __init__(
         self,
-        dt: float,
         f: Array2Array,
-        h: Array2Array,
         Q: FloatArray,
-        R: FloatArray,
-        P0: Optional[FloatArray] = None,
-        x0: Optional[FloatArray] = None,
-        F_jac: Optional[Array2Array] = None,
-        H_jac: Optional[Array2Array] = None,
-    ):
-        """Initialize the Extended Kalman Filter.
-
-        Args:
-            dt: Time step size.
-            f: Nonlinear state-transition function f(x, u) -> x_dot.
-            h: Nonlinear observation function h(x, u) -> z.
-            Q: Process noise covariance matrix (n × n).
-            R: Measurement noise covariance matrix (p × p).
-            P: Initial estimate error covariance matrix (n × n). If None, initializes to
-                identity.
-            x0: Initial state estimate (n × 1). If None, initializes to zero.
-            F_jac: Optional analytic Jacobian of f with signature F_jac(x, u) → (n × n).
-                If None, numerical differentiation is used.
-            H_jac: Optional analytic Jacobian of h with signature H_jac(x, u) → (p × n).
-                If None, numerical differentiation is used.
-        """
-        self.dt = dt
+        x0: FloatArray,
+        P0: FloatArray,
+        F_jac: Array2Array | None = None,
+    ) -> None:
+        """Initialize the state, covariance and nonlinear process model f(x, u)."""
         self.f = f
-        self.h = h
-        self.Q = Q
-        self.R = R
-
-        self.P = P0 if P0 is not None else np.eye(Q.shape[0])
-        self.x = x0 if x0 is not None else np.zeros((Q.shape[0], 1))
-
         self.F_jac = F_jac
-        self.H_jac = H_jac
+        self.Q = np.array(Q, dtype=float, copy=True)
+        self._x0 = np.array(x0, dtype=float, copy=True)
+        self._P0 = np.array(P0, dtype=float, copy=True)
+        if self._x0.ndim != 1 or self._x0.size == 0:
+            raise ValueError("Initial state must be a nonempty one-dimensional vector.")
+        shape = (self._x0.size, self._x0.size)
+        if self.Q.shape != shape or self._P0.shape != shape:
+            raise ValueError("Q and P0 must be square matrices matching the state dimension.")
+        self.reset()
 
-    def predict(self, u: np.ndarray) -> np.ndarray:
-        """Perform the EKF prediction (time update) step.
+    def reset(self) -> None:
+        """Restore the initial state estimate and covariance."""
+        self.x = self._x0.copy()
+        self.P = self._P0.copy()
 
-        The nonlinear prediction is:
+    def predict(self, u: FloatArray, dt: float) -> FloatArray:
+        """Propagate the nonlinear state and covariance over dt seconds."""
+        if not np.isfinite(dt) or dt <= 0.0:
+            raise ValueError("dt must be finite and positive.")
+        u = np.asarray(u, dtype=float)
+        if u.ndim != 1:
+            raise ValueError("Input must be a one-dimensional vector.")
 
-            x_pred = x + f(x, u) Δt
-
-        The covariance is updated using the Jacobian of f:
-
-            F = ∂f/∂x evaluated at (x, u)
-            F_d = I + F Δt + 0.5 F^2 Δt^2
-            P_pred = F_d P F_d^T + Q Δt^2
-
-        Args:
-            u: Control input vector (m × 1).
-
-        Returns:
-            Predicted state estimate x_k (n × 1).
-        """
-        # Nonlinear state prediction
-        self.x = self.x + self.f(self.x, u) * self.dt
-
-        # Jacobian of f
-        if self.F_jac is not None:
-            F = self.F_jac(self.x, u)
+        x_dot = np.asarray(self.f(self.x, u), dtype=float)
+        if x_dot.shape != self.x.shape:
+            raise ValueError("Process model output must match the state vector shape.")
+        if self.F_jac is None:
+            F = jacobian(lambda x: np.asarray(self.f(x, u), dtype=float), self.x)
         else:
-            F = jacobian(lambda x: self.f(x, u), self.x)
+            F = np.asarray(self.F_jac(self.x, u), dtype=float)
+        if F.shape != self.P.shape:
+            raise ValueError("Process Jacobian must match the state covariance shape.")
 
-        # Covariance prediction
-        Fd = np.eye(F.shape[0]) + F * self.dt + 0.5 * (F @ F) * self.dt**2
-        self.P = Fd @ self.P @ Fd.T + self.Q * self.dt**2
-
+        # Linearize at the beginning of the Euler prediction interval.
+        Fd = np.eye(self.x.size) + F * dt + 0.5 * (F @ F) * dt**2
+        self.x = self.x + x_dot * dt
+        self.P = Fd @ self.P @ Fd.T + self.Q * dt
+        self.P = 0.5 * (self.P + self.P.T)
         return self.x
 
-    def update(self, z: np.ndarray, u: np.ndarray) -> np.ndarray:
-        """Perform the EKF measurement update (correction step).
+    def update(
+        self,
+        z: FloatArray,
+        u: FloatArray,
+        h: Array2Array,
+        R: FloatArray,
+        H_jac: Array2Array | None = None,
+    ) -> FloatArray:
+        """Correct the state using measurement model h(x, u) and covariance R."""
+        z = np.asarray(z, dtype=float)
+        u = np.asarray(u, dtype=float)
+        R = np.asarray(R, dtype=float)
+        if z.ndim != 1 or u.ndim != 1:
+            raise ValueError("Measurement and input must be one-dimensional vectors.")
+        if R.shape != (z.size, z.size):
+            raise ValueError("R must be a square matrix matching the measurement dimension.")
 
-        The nonlinear measurement update is:
-
-            y = z - h(x, u)                                 (innovation)
-            H = ∂h/∂x at x_k                                (Jacobian of h)
-            S = H P H^T + R                                 (innovation covariance)
-            K = P H^T S^{-1}                                (Kalman gain)
-            x_corr = x_pred + K y                           (state correction)
-            P_corr = (I - K H) P_pred (I - K H)^T + K R K^T (covariance update)
-
-        Args:
-            z: Measurement vector (p × 1).
-            u: Control input vector (m × 1).
-
-        Returns:
-            Updated state estimate x_{k|k} (n × 1).
-        """
-        # Jacobian of h
-        if self.H_jac is not None:
-            H = self.H_jac(self.x, u)
+        predicted = np.asarray(h(self.x, u), dtype=float)
+        if predicted.shape != z.shape:
+            raise ValueError("Measurement model output must match the measurement vector shape.")
+        if H_jac is None:
+            H = jacobian(lambda x: np.asarray(h(x, u), dtype=float), self.x)
         else:
-            H = jacobian(lambda x: self.h(x, u), self.x)
+            H = np.asarray(H_jac(self.x, u), dtype=float)
+        if H.shape != (z.size, self.x.size):
+            raise ValueError("Measurement Jacobian must match the measurement and state dimensions.")
 
-        # Innovation covariance
-        S = H @ self.P @ H.T + self.R
+        PHt = self.P @ H.T
+        S = H @ PHt + R
+        K = np.linalg.solve(S.T, PHt.T).T
+        self.x = self.x + K @ (z - predicted)
 
-        # Kalman gain
-        K = self.P @ H.T @ np.linalg.inv(S)
-
-        # Innovation (measurement residual)
-        y = z - self.h(self.x, u)
-
-        # State correction
-        self.x = self.x + K @ y
-
-        # Covariance update (Joseph form)
-        I = np.eye(self.P.shape[0])
-        self.P = (I - K @ H) @ self.P @ (I - K @ H).T + K @ self.R @ K.T
-
+        # Joseph form preserves positive semidefiniteness under finite precision.
+        I_KH = np.eye(self.x.size) - K @ H
+        self.P = I_KH @ self.P @ I_KH.T + K @ R @ K.T
+        self.P = 0.5 * (self.P + self.P.T)
         return self.x
