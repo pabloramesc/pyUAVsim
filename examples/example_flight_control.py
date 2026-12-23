@@ -24,7 +24,7 @@ config = AutopilotConfig()
 config.calculate_control_gains(
     aerosonde_params, state_trim, trim_control
 )
-ap = Autopilot(config, initial_control=trim_control)
+ap = Autopilot(config)
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=True, pos_3d=True)
@@ -36,8 +36,8 @@ while True:
     t_sim += dt
     k_sim += 1
 
-    commands = FlightCommand(course=np.deg2rad(180.0), altitude=1e3)
-    control = ap.update(state, commands, dt)
+    commands = FlightCommand(course=np.deg2rad(180.0), altitude=1e3, airspeed=state_trim.airspeed)
+    control, status = ap.update(state, commands, dt)
 
     state = uav.update(state, control, dt)
 
@@ -49,5 +49,5 @@ while True:
         cli.print_time(t_sim, t_real, dt, k_sim)
         cli.print_aircraft_state(state)
         cli.print_control_deltas(control)
-        cli.print_autopilot_status(ap.status)
+        cli.print_autopilot_status(status)
         gui.update(state=state, pause=0.01)

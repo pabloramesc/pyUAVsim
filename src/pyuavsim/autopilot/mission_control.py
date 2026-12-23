@@ -6,7 +6,7 @@ import numpy as np
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.autopilot.autopilot_config import AutopilotConfig
-from pyuavsim.autopilot.flight_control import FlightCommand
+from pyuavsim.autopilot.autopilot import FlightCommand
 from pyuavsim.autopilot.path_follower import (
     LinePathParams,
     OrbitPathParams,
@@ -78,8 +78,8 @@ class MissionControl:
         self.path_follower.reset()
         self.actions_manager.reset()
         self.path_cmd.reset()
-        self.flight_cmd.reset()
-        self.flight_cmd.airspeed = self._initial_airspeed
+        self.flight_cmd = FlightCommand(airspeed=self._initial_airspeed)
+        self.actions_manager.flight_cmd = self.flight_cmd
 
         self.status = "wait" if self._waypoints is None else "init"
         self.is_on_wait_orbit = False

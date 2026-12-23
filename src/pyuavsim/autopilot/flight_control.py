@@ -1,6 +1,5 @@
 """Define flight commands and implement feedback control laws."""
 
-from dataclasses import dataclass
 
 import numpy as np
 
@@ -8,33 +7,6 @@ from pyuavsim.autopilot.autopilot_config import AutopilotConfig
 from pyuavsim.autopilot.pid_controller import PIDController
 from pyuavsim.environment.constants import EARTH_GRAVITY_CONSTANT as g
 from pyuavsim.math.angles import diff_angle_pi
-
-
-@dataclass
-class FlightCommand:
-    """Data structure for holding flight control commands.
-
-    Attributes:
-        roll: The target roll angle for the vehicle.
-        pitch: The target pitch angle for the vehicle.
-        course: The target course angle for the vehicle.
-        altitude: The target altitude for the vehicle.
-        airspeed: The target airspeed for the vehicle.
-    """
-
-    roll: float = None
-    pitch: float = None
-    course: float = None
-    altitude: float = None
-    airspeed: float = None
-
-    def reset(self) -> None:
-        self.roll = None
-        self.pitch = None
-        self.course = None
-        self.altitude = None
-        self.airspeed = None
-
 
 class FlightControl:
 

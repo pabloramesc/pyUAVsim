@@ -28,7 +28,8 @@ state, trim_control = uav.trim(Va=25.0)
 
 config = AutopilotConfig()
 config.calculate_control_gains(aerosonde_params, state, trim_control)
-autopilot = Autopilot(config, initial_control=trim_control)
+autopilot = Autopilot(config)
+control = trim_control
 line_follower = LinePathFollower(autopilot.config)
 line_follower.set_path(np.array([0, 500, -1e3]), np.array([1, 0, -0.2]))
 orbit_follower = OrbitPathFollower(autopilot.config)
@@ -45,8 +46,8 @@ while True:
     t_sim += dt
     k_sim += 1
 
-    control = autopilot.control_deltas
-    state = uav.update(state, control, dt)
+    applied_control = control
+    state = uav.update(state, applied_control, dt)
 
     # roll_cmd = np.deg2rad(0.0) * signal.square(2*np.pi*0.1*t_sim)
     # roll_cmd = np.deg2rad(45.0) * np.sin(2*np.pi*(t_sim/60.0)*t_sim)
@@ -62,16 +63,16 @@ while True:
     )
 
     commands = FlightCommand(course=X_cmd, altitude=h_cmd, airspeed=Va_cmd)
-    autopilot.update(state, commands, dt)
+    control, status = autopilot.update(state, commands, dt)
 
     gui1.add_data(state=state)
-    gui2.add_data(time=t_sim, ap_status=autopilot.status)
+    gui2.add_data(time=t_sim, ap_status=status)
 
     if k_sim % 100 == 0:  # update interface each 10 steps
         t_real = time.time() - t0
         cli.print_time(t_sim, t_real, dt, k_sim, style="simple")
         cli.print_aircraft_state(state, style="simple")
-        cli.print_control_deltas(control, style="simple")
-        cli.print_autopilot_status(autopilot.status, style="simple")
+        cli.print_control_deltas(applied_control, style="simple")
+        cli.print_autopilot_status(status, style="simple")
         gui1.update(state=state, pause=0.01)
         gui2.update(pause=0.01)

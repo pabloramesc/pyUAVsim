@@ -28,7 +28,8 @@ def simulation_process(q: Queue):
 
     config = AutopilotConfig()
     config.calculate_control_gains(aerosonde_params, state, trim_control)
-    autopilot = Autopilot(config, initial_control=trim_control)
+    autopilot = Autopilot(config)
+    control = trim_control
 
     waypoints_file = r"config/go_waypoint.wp"
     waypoints_list = load_waypoints_from_txt(waypoints_file)
@@ -42,11 +43,11 @@ def simulation_process(q: Queue):
         sim_t += dt
         sim_k += 1
 
-        control = autopilot.control_deltas
-        state = uav.update(state, control, dt)
+        applied_control = control
+        state = uav.update(state, applied_control, dt)
 
         flight_cmd = mission.update(state, dt)
-        autopilot.update(state, flight_cmd, dt)
+        control, status = autopilot.update(state, flight_cmd, dt)
 
         q.put(
             SimulationData(
@@ -54,10 +55,9 @@ def simulation_process(q: Queue):
                 sim_t,
                 sim_k,
                 state,
-                control,
-                autopilot.status,
+                applied_control,
+                status,
                 mission,
-                mission.route_manager,
             )
         )
 

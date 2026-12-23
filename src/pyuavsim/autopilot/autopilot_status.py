@@ -1,12 +1,16 @@
 """Represent autopilot status and control targets."""
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.estimation.estimation_filter import EstimatedState
 from pyuavsim.math.angles import diff_angle_pi
+
+if TYPE_CHECKING:
+    from pyuavsim.autopilot.autopilot import FlightCommand
 
 
 @dataclass
@@ -29,7 +33,7 @@ class AutopilotStatus:
     """
 
     # aircraft's NED position
-    pos_ned: np.ndarray = None
+    pos_ned: np.ndarray | None = None
 
     ##### FLIGHT CONTROL #####
     roll: float = 0.0
@@ -44,6 +48,7 @@ class AutopilotStatus:
     target_altitude: float = 0.0
     airspeed: float = 0.0
     target_airspeed: float = 0.0
+    mode: str | None = None
 
     # ##### PATH FOLLOWER #####
     # active_follower: str = "none"
@@ -64,6 +69,26 @@ class AutopilotStatus:
 
     # ##### ACTION MANAGER #####
     # action_code: str = "--"
+
+    @classmethod
+    def from_command(
+        cls,
+        state: EstimatedState | AircraftState,
+        command: "FlightCommand",
+        *,
+        mode: str | None = None,
+    ) -> "AutopilotStatus":
+        """Create a status snapshot from feedback and resolved flight targets."""
+        status = cls(
+            mode=mode,
+            target_roll=command.roll if command.roll is not None else np.nan,
+            target_pitch=command.pitch if command.pitch is not None else np.nan,
+            target_course=command.course if command.course is not None else np.nan,
+            target_altitude=command.altitude if command.altitude is not None else np.nan,
+            target_airspeed=command.airspeed if command.airspeed is not None else np.nan,
+        )
+        status.update_aircraft_state(state)
+        return status
 
     def update_aircraft_state(self, state: EstimatedState | AircraftState) -> None:
         """Update the autopilot status based on the current aircraft state.

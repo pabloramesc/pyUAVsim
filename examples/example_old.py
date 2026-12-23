@@ -21,7 +21,8 @@ state, trim_control = uav.trim(Va=25.0)
 
 config = AutopilotConfig()
 config.calculate_control_gains(aerosonde_params, state, trim_control)
-autopilot = Autopilot(config, initial_control=trim_control)
+autopilot = Autopilot(config)
+control = trim_control
 
 waypoints_file = r"config/go_waypoint.wp"
 waypoints_list = load_waypoints_from_txt(waypoints_file)
@@ -38,11 +39,11 @@ while True:
     t_sim += dt
     k_sim += 1
 
-    control = autopilot.control_deltas
-    state = uav.update(state, control, dt)
+    applied_control = control
+    state = uav.update(state, applied_control, dt)
 
     flight_cmd = mission.update(state, dt)
-    autopilot.update(state, flight_cmd, dt)
+    control, status = autopilot.update(state, flight_cmd, dt)
 
     gui.add_data(state=state)
 
@@ -51,8 +52,8 @@ while True:
         cli.clear()
         cli.print_time(t_sim, t_real, dt, k_sim)
         cli.print_aircraft_state(state)
-        cli.print_control_deltas(control)
-        cli.print_autopilot_status(autopilot.status)
+        cli.print_control_deltas(applied_control)
+        cli.print_autopilot_status(status)
         cli.print_mission_status(mission)
         cli.print_waypoints_table(mission.route_manager)
         gui.update(state=state, pause=0.01)

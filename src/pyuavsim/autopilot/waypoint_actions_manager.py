@@ -1,6 +1,6 @@
 import numpy as np
 
-from pyuavsim.autopilot.flight_control import FlightCommand
+from pyuavsim.autopilot.autopilot import FlightCommand
 from pyuavsim.autopilot.path_follower import OrbitPathParams
 from pyuavsim.autopilot.path_navigator import PathNavCommand
 from pyuavsim.autopilot.route_manager import RouteManager

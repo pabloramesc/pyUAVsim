@@ -1,84 +1,145 @@
 """Implement aircraft autopilot modes and feedback control."""
 
+from dataclasses import dataclass
+
 import numpy as np
 
-from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.actuator_commands import ActuatorCommands
+from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.autopilot.autopilot_config import AutopilotConfig
 from pyuavsim.autopilot.autopilot_status import AutopilotStatus
-from pyuavsim.autopilot.flight_control import FlightCommand, FlightControl
-from pyuavsim.autopilot.mixer import FixedWingMixer
+from pyuavsim.autopilot.flight_control import FlightControl
 from pyuavsim.estimation.estimation_filter import EstimatedState
 
-AUTOPILOT_MODES = ["manual", "fbw", "cruise", "auto"]
+
+@dataclass
+class FlightCommand:
+    """Data structure for holding flight control commands.
+
+    Attributes:
+        roll: The target roll angle for the vehicle.
+        pitch: The target pitch angle for the vehicle.
+        course: The target course angle for the vehicle.
+        altitude: The target altitude for the vehicle.
+        airspeed: The target airspeed for the vehicle.
+        actuators: Physical actuator commands for direct control.
+    """
+
+    roll: float | None = None
+    pitch: float | None = None
+    course: float | None = None
+    altitude: float | None = None
+    airspeed: float | None = None
+    actuators: ActuatorCommands | None = None
+
+
+AUTOPILOT_MODES = ["direct", "stabilized", "navigation"]
 
 
 class Autopilot:
-    """Compute aircraft control inputs from flight commands and state feedback."""
+    """Select control loops and compute physical actuator commands."""
 
     def __init__(
         self,
         config: AutopilotConfig,
-        initial_control: ActuatorCommands | None = None,
         *,
-        mixer: FixedWingMixer | None = None,
+        mode: str = "navigation",
     ) -> None:
         self.config = config
         self.flight_control = FlightControl(config)
-        self.mixer = mixer if mixer is not None else FixedWingMixer()
         self.mode: str | None = None
-        self._initial_control = (
-            np.copy(initial_control.values) if initial_control is not None else np.zeros(4)
-        )
-        self.reset()
+        self.set_mode(mode)
 
     def reset(self) -> None:
-        """Reset the controller history and restore initial control inputs."""
+        """Reset the controller history."""
         self.flight_control.reset()
-        self.status = AutopilotStatus()
-        self.control_deltas = self._limited_control(self._initial_control)
-        self._hold_course = False
-        self._hold_altitude = False
+
+    def set_mode(self, mode: str) -> None:
+        """Select a control mode and clear controller history on a mode change."""
+        if mode not in AUTOPILOT_MODES:
+            raise ValueError(f"Unsupported autopilot mode: {mode}")
+        if mode != self.mode:
+            self.flight_control.reset()
+            self.mode = mode
 
     def update(
         self,
         state: EstimatedState | AircraftState,
         commands: FlightCommand,
         dt: float,
-    ) -> ActuatorCommands:
-        """Update flight control targets and compute the commanded control inputs.
-
-        Direct roll and pitch commands take precedence over course and altitude.
-        Omitted commands retain their previous targets and control modes.
-        """
+    ) -> tuple[ActuatorCommands, AutopilotStatus]:
+        """Compute actuator commands and a snapshot of the autopilot status."""
         if not 0.0 < dt < float("inf"):
             raise ValueError("dt must be finite and positive.")
+        if not isinstance(commands, FlightCommand):
+            raise ValueError("Autopilot requires FlightCommand.")
 
-        if self.status.pos_ned is None:
-            self.status.target_airspeed = state.airspeed
-        self.status.update_aircraft_state(state)
-        self._update_targets(state, commands, dt)
+        match self.mode:
+            case "direct":
+                if not isinstance(commands.actuators, ActuatorCommands):
+                    raise ValueError("Direct mode requires ActuatorCommands in FlightCommand.actuators.")
+                targets = FlightCommand()
+                control = self._limited_control(commands.actuators.values)
 
-        delta_a = self.flight_control.roll_hold_with_aileron(
-            self.status.target_roll, state.roll, state.p
-        )
-        delta_e = self.flight_control.pitch_hold_with_elevator(
-            self.status.target_pitch, state.pitch, state.q
-        )
+            case "stabilized":
+                self._validate_references(commands, "roll", "pitch", "airspeed")
+                targets = FlightCommand(
+                    roll=commands.roll, pitch=commands.pitch, airspeed=commands.airspeed
+                )
+                control = self._stabilized_control(
+                    state, targets.roll, targets.pitch, targets.airspeed, dt
+                )
+
+            case "navigation":
+                self._validate_references(commands, "course", "altitude", "airspeed")
+                targets = FlightCommand(
+                    course=commands.course, altitude=commands.altitude, airspeed=commands.airspeed
+                )
+                targets.roll = self.flight_control.course_hold_with_roll(
+                    targets.course, state.course_angle, dt
+                )
+                targets.pitch = self.flight_control.altitude_hold_with_pitch(
+                    targets.altitude, state.altitude, dt
+                )
+                control = self._stabilized_control(
+                    state, targets.roll, targets.pitch, targets.airspeed, dt
+                )
+
+            case _:
+                raise ValueError(f"Unsupported autopilot mode: {self.mode}")
+
+        targets.actuators = control
+
+        status = AutopilotStatus.from_command(state, targets, mode=self.mode)
+
+        return control, status
+
+    def _validate_references(self, commands: FlightCommand, *fields: str) -> None:
+        """Require complete finite references for the selected mode."""
+        for field in fields:
+            value = getattr(commands, field)
+            if value is None or not np.isfinite(value):
+                raise ValueError(f"{self.mode} mode requires a finite {field} reference.")
+
+    def _stabilized_control(
+        self,
+        state: EstimatedState | AircraftState,
+        roll: float,
+        pitch: float,
+        airspeed: float,
+        dt: float,
+    ) -> ActuatorCommands:
+        delta_a = self.flight_control.roll_hold_with_aileron(roll, state.roll, state.p)
+        delta_e = self.flight_control.pitch_hold_with_elevator(pitch, state.pitch, state.q)
         delta_r = self.flight_control.yaw_damper_with_rudder(state.r, dt)
         delta_r += self.flight_control.turn_coordination_with_rudder(
             state.yaw_rate, state.groundspeed, state.roll, dt
         )
-        delta_t = self.flight_control.airspeed_hold_with_throttle(
-            self.status.target_airspeed, state.airspeed, dt
-        )
-        commands = self.mixer.mix(delta_a, delta_e, delta_r, delta_t)
-        control = self._limited_control(commands.values)
-        self.control_deltas = control
-        return control
+        delta_t = self.flight_control.airspeed_hold_with_throttle(airspeed, state.airspeed, dt)
+        return self._limited_control(np.array([delta_a, delta_e, delta_r, delta_t]))
 
-    def _limited_control(self, delta: np.ndarray) -> ActuatorCommands:
-        """Apply configured limits to control outputs."""
+    def _limited_control(self, control: np.ndarray) -> ActuatorCommands:
+        """Apply configured limits to actuator commands."""
         lower = np.array([
             self.config.min_aileron, self.config.min_elevator,
             self.config.min_rudder, self.config.min_throttle,
@@ -87,64 +148,4 @@ class Autopilot:
             self.config.max_aileron, self.config.max_elevator,
             self.config.max_rudder, self.config.max_throttle,
         ])
-        return ActuatorCommands(np.clip(delta, lower, upper))
-
-    def _update_targets(
-        self,
-        state: EstimatedState | AircraftState,
-        commands: FlightCommand,
-        dt: float,
-    ) -> None:
-        if commands.roll is not None:
-            self.status.target_roll = commands.roll
-            self._hold_course = False
-        elif commands.course is not None:
-            self.status.target_course = commands.course
-            self._hold_course = True
-
-        if commands.pitch is not None:
-            self.status.target_pitch = commands.pitch
-            self._hold_altitude = False
-        elif commands.altitude is not None:
-            self.status.target_altitude = commands.altitude
-            self._hold_altitude = True
-
-        if commands.airspeed is not None:
-            self.status.target_airspeed = commands.airspeed
-
-        if self._hold_course:
-            self.status.target_roll = self.flight_control.course_hold_with_roll(
-                self.status.target_course, state.course_angle, dt
-            )
-        if self._hold_altitude:
-            self.status.target_pitch = self.flight_control.altitude_hold_with_pitch(
-                self.status.target_altitude, state.altitude, dt
-            )
-
-    def set_mode(self, mode: str) -> None:
-        if mode in AUTOPILOT_MODES:
-            self.mode = mode
-        else:
-            raise ValueError("invalid autopilot mode!")
-
-    def run_manual_mode(self, joystick: ActuatorCommands) -> ActuatorCommands:
-        values = np.copy(joystick.values)
-        values[:3] = np.clip(values[:3], -0.25 * np.pi, 0.25 * np.pi)
-        values[3] = np.clip(values[3], 0.0, 1.0)
-        return ActuatorCommands(values)
-
-    def run_fbw_mode(
-        self, dt: float, state: AircraftState, joystick: ActuatorCommands
-    ) -> ActuatorCommands:
-        # TODO: Implement fly-by-wire control.
-        raise NotImplementedError("Fly-by-wire mode is not implemented.")
-
-    def run_cruise_mode(
-        self, dt: float, state: AircraftState, joystick: ActuatorCommands
-    ) -> ActuatorCommands:
-        # TODO: Implement cruise control.
-        raise NotImplementedError("Cruise mode is not implemented.")
-
-    def run_auto_mode(self, dt: float, state: AircraftState) -> ActuatorCommands:
-        # TODO: Implement automatic mode dispatch.
-        raise NotImplementedError("Automatic mode is not implemented.")
+        return ActuatorCommands(np.clip(control, lower, upper))

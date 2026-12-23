@@ -35,7 +35,7 @@ sensors = StandardSensorSystem()
 estimator = ModelInversionFilter()
 mission = MissionControl(config)
 mission.initialize(waypoints, airspeed)
-controller = Autopilot(config, initial_control=trim_control)
+controller = Autopilot(config)
 actuators = ActuatorSystem()
 
 # Display
@@ -49,7 +49,7 @@ while True:
     measurements = sensors.update(true_state, clock.dt)
     estimated_state = estimator.update(measurements, clock.dt)
     flight_cmd = mission.update(true_state, clock.dt)  # TODO: use estimated state
-    control = controller.update(true_state, flight_cmd, clock.dt)  # TODO: use estimated state
+    control, status = controller.update(true_state, flight_cmd, clock.dt)  # TODO: use estimated state
 
     # Apply controls and advance the aircraft
     effective_control = actuators.update(control, clock.dt)
@@ -67,8 +67,8 @@ while True:
                 sim_time=clock.time,
                 sim_step=clock.step,
                 uav_state=true_state,
-                control_deltas=controller.control_deltas,
-                autopilot_status=controller.status,
+                control_deltas=control,
+                autopilot_status=status,
                 mission_control=mission,
             )
         )
