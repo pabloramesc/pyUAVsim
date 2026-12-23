@@ -1,47 +1,46 @@
 # Python UAV Simulator
+
 A Python unmanned aircraft simulator based on the book *Small Unmanned Aircraft: Theory and Practice* by Randy Beard and Tim McLain.
 
 For more information visit https://github.com/randybeard/mavsim_public
 
 ## Overview
+
 The Python UAV Simulator provides a comprehensive environment for simulating the behavior of unmanned aerial vehicles (UAVs). It allows users to explore aircraft dynamics, sensor readings, autopilot behavior, and actuator responses in a controlled simulation framework.
 
-![](pics/screenshot_03.png)
+![screenshot](pics/screenshot_03.png)
 
 ## Getting Started
 
-To get started with the Python UAV Simulator, follow these steps:
+Clone the repository:
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/pabloramesc/pyUAVsim.git
-   ```
+```bash
+git clone https://github.com/pabloramesc/pyUAVsim.git
+cd pyUAVsim
+```
 
-2. Open the project folder:
-   ```bash
-   cd pyUAVsim
-   ```
+Create a Python 3.12 or newer virtual environment an install the `pyuavsim` package:
 
-3. Create and activate a Python 3.12 or newer virtual environment, then install the project in editable mode:
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate
-   python -m pip install -e .
-   ```
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+```
 
-   Editable mode makes changes in `src/pyuavsim` available without reinstalling. Import the package as `pyuavsim`, for example `from pyuavsim.aircraft import AircraftDynamics`.
+Run an example:
 
-4. Run the example:
-   ```bash
-   python example.py
-   ```
-   
+```bash
+python example.py
+```
+
 ## Description
+
 The simulator is composed of four main modules, each with distinct responsibilities and submodules. These modules are organized into three levels: Physical, Electrical, and Software.
 
-![](pics/diagram.png)
+![diagram](pics/diagram.png)
 
 ### Physical Level (Aircraft)
+
 **Forces and Moments**:
 Takes the current aircraft state and control deltas from the actuators.
 Computes the forces (fx, fy, fz) and moments (l, m, n) acting on the aircraft.
@@ -50,6 +49,7 @@ Computes the forces (fx, fy, fz) and moments (l, m, n) acting on the aircraft.
 Uses the current state and forces and moments to compute the new state of the aircraft.
 
 ### Electrical Level
+
 **Sensors**:
 Simulates sensor readings and noise based on the true aircraft state.
 Includes IMU (Inertial Measurement Unit), GPS, barometer, etc.
@@ -59,6 +59,7 @@ Takes autopilot control commands and computes the state of the actuators (servos
 Outputs the control deltas for the aircraft simulator, closing the loop in the simulation.
 
 ### Software Level (Autopilot)
+
 **Estimation Filters**:
 Applies filters (e.g., Low Pass Filter, Kalman Filter) to sensor readings to estimate the aircraft state.
 
@@ -88,7 +89,9 @@ Uses the estimated state along with mission parameters or joystick/controller in
 - [ ] Unity or Unreal Engine 3D visualization framework 
 
 ## Tests
+
 Install the development dependencies and run the tests with an HTML coverage report:
+
 ```bash
 python -m pip install -e '.[dev]'
 python -m pytest --cov=pyuavsim --cov-report html
