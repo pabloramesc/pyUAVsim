@@ -7,7 +7,7 @@ https://opensource.org/licenses/MIT
 
 import numpy as np
 import pytest
-from simulator.math.angles import (
+from pyuavsim.math.angles import (
     wrap_angle_pi,
     wrap_angle_2pi,
     diff_angle_pi,

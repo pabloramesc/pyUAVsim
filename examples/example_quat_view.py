@@ -10,10 +10,10 @@ import time
 import numpy as np
 from matplotlib import pyplot as plt
 
-from simulator.aircraft import AircraftState
-from simulator.cli import SimConsole
-from simulator.gui import AttitudePosition3DView
-from simulator.math.rotation import euler2quat
+from pyuavsim.aircraft import AircraftState
+from pyuavsim.cli import SimConsole
+from pyuavsim.gui import AttitudePosition3DView
+from pyuavsim.math.rotation import euler2quat
 
 cli = SimConsole()
 gui = AttitudePosition3DView()

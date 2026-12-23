@@ -7,9 +7,9 @@ https://opensource.org/licenses/MIT
 
 import tqdm
 import numpy as np
-from simulator.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
-from simulator.sensors.sensor_system import StandardSensorSystem
-from simulator.estimation.model_inversion import ModelInversionFilter
+from pyuavsim.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
+from pyuavsim.sensors.sensor_system import StandardSensorSystem
+from pyuavsim.estimation.model_inversion import ModelInversionFilter
 
 params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)
@@ -39,7 +39,7 @@ for k in tqdm.tqdm(range(sim_steps)):
 
 # Plotting the results
 import matplotlib.pyplot as plt
-from simulator.math.rotation import quat2euler
+from pyuavsim.math.rotation import quat2euler
 
 time = np.arange(0, sim_steps * dt, dt)
 
@@ -133,7 +133,7 @@ plt.legend()
 plt.tight_layout()
 
 # Plot true vs estimated ground speed and course
-from simulator.math.rotation import multi_rotation
+from pyuavsim.math.rotation import multi_rotation
 ned_velocities = multi_rotation(angles=np.deg2rad(true_euler), values=uav_states[:, 3:6], reverse=True)
 true_Vg = np.linalg.norm(ned_velocities, axis=1)
 true_course = np.arctan2(ned_velocities[:, 1], ned_velocities[:, 0])

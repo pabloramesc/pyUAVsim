@@ -3,7 +3,7 @@ from typing import Tuple
 import numpy as np
 import matplotlib.pyplot as plt
 
-from simulator.math.numeric_integration import rk4
+from pyuavsim.math.numeric_integration import rk4
 
 
 class TransferFunction:

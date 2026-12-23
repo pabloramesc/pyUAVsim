@@ -7,7 +7,7 @@
 
 from matplotlib import pyplot as plt
 import numpy as np
-from simulator.sensors.noise_models import get_white_noise, get_brown_noise, get_pink_noise
+from pyuavsim.sensors.noise_models import get_white_noise, get_brown_noise, get_pink_noise
 
 print("Testing noise functions...")
 

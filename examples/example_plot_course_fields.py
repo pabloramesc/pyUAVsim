@@ -3,9 +3,9 @@ import numpy as np
 
 from matplotlib import pyplot as plt
 
-from simulator.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
-from simulator.autopilot.autopilot_config import AutopilotConfig
-from simulator.autopilot.path_following import LineFollower, OrbitFollower
+from pyuavsim.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
+from pyuavsim.autopilot.autopilot_config import AutopilotConfig
+from pyuavsim.autopilot.path_following import LineFollower, OrbitFollower
 
 params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)

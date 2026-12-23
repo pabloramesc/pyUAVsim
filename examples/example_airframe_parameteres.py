@@ -5,7 +5,7 @@
  https://opensource.org/licenses/MIT
 """
 
-from simulator.aircraft.airframe_parameters import (
+from pyuavsim.aircraft.airframe_parameters import (
     AirframeParameters,
     load_airframe_parameters_from_json,
     load_airframe_parameters_from_yaml,

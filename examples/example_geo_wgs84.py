@@ -8,8 +8,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-from simulator.environment.geo_constants import *
-from simulator.environment.geo import geo_to_wgs84
+from pyuavsim.environment.geo_constants import *
+from pyuavsim.environment.geo import geo_to_wgs84
 
 # Define some points in (lat, long) format with their corresponding names
 points = [

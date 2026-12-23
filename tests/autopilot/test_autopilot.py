@@ -3,10 +3,10 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from simulator.aircraft.aircraft_state import AircraftState
-from simulator.aircraft.control_deltas import ControlDeltas
-from simulator.autopilot import Autopilot, AutopilotConfig, FlightCommand, FlightControl
-from simulator.estimation.estimation_filter import EstimatedState
+from pyuavsim.aircraft.aircraft_state import AircraftState
+from pyuavsim.aircraft.control_deltas import ControlDeltas
+from pyuavsim.autopilot import Autopilot, AutopilotConfig, FlightCommand, FlightControl
+from pyuavsim.estimation.estimation_filter import EstimatedState
 
 
 def configured_gains():

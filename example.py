@@ -7,19 +7,19 @@ https://opensource.org/licenses/MIT
 
 import time
 
-from simulator.aircraft import (
+from pyuavsim.aircraft import (
     AircraftDynamics,
     ControlDeltas,
     load_airframe_parameters_from_yaml,
 )
-from simulator.autopilot import Autopilot, AutopilotConfig
-from simulator.autopilot.mission_control import MissionControl
-from simulator.autopilot.waypoints import load_waypoints_from_txt
-from simulator.cli import SimConsole
-from simulator.estimation import ModelInversionFilter
-from simulator.gui import AttitudePositionPanel
-from simulator.sensors.sensor_system import StandardSensorSystem
-from simulator.utils.simulation_data import SimulationData
+from pyuavsim.autopilot import Autopilot, AutopilotConfig
+from pyuavsim.autopilot.mission_control import MissionControl
+from pyuavsim.autopilot.waypoints import load_waypoints_from_txt
+from pyuavsim.cli import SimConsole
+from pyuavsim.estimation import ModelInversionFilter
+from pyuavsim.gui import AttitudePositionPanel
+from pyuavsim.sensors.sensor_system import StandardSensorSystem
+from pyuavsim.utils.simulation_data import SimulationData
 
 params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)

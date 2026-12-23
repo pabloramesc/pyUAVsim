@@ -7,7 +7,7 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
-from simulator.math.numeric_integration import euler, rk4, crank_nicolson
+from pyuavsim.math.numeric_integration import euler, rk4, crank_nicolson
 
 # Time vector
 t0 = 0.0

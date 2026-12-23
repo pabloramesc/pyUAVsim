@@ -10,9 +10,9 @@ import time
 import numpy as np
 from matplotlib import pyplot as plt
 
-from simulator.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
-from simulator.cli import SimConsole
-from simulator.gui import MainStatusPanel
+from pyuavsim.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
+from pyuavsim.cli import SimConsole
+from pyuavsim.gui import MainStatusPanel
 
 params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)

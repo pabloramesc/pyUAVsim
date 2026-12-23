@@ -1,0 +1,63 @@
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from pyuavsim.aircraft.aircraft_state import AircraftState
+from pyuavsim.sensors.noise_models import get_white_noise
+from pyuavsim.sensors.sensor import Sensor, SensorParams
+from pyuavsim.sensors.signal import digitalize, saturate
+
+
+@dataclass
+class GyroParams(SensorParams):
+    """
+    Tri-axial gyroscope configuration handler, children of `SensorParams`
+
+    Attributes
+    ----------
+    full_scale : float, optional
+        The gyroscope measurement range as (-full_scale, full_scale) in deg/s, by default 16.0
+
+    resolution : int, optional
+        The resolution of the gyroscope ADC in bits, by default 16
+
+    noise_density : float, optional
+        The gyroscope white noise parameter in deg/s/sqrt(Hz), by default 0.0
+
+    offset : numpy.ndarray, optional
+        3 size array with gyroscope's constant bias for each axis in deg/s, by default np.zeros(3)
+    """
+
+    sample_rate: float = 80.0  # Hz
+    reading_delay: float = 0.0  # seconds
+    full_scale: float = 350.0
+    resolution: int = 16
+    noise_density: float = 0.015
+    offset: np.ndarray = field(default_factory=lambda: np.zeros(3))
+
+
+class Gyro(Sensor):
+    params: GyroParams
+
+    def __init__(self, params: GyroParams, name: str = "gyr") -> None:
+        super().__init__(
+            params,
+            name=name,
+            reading_names=["gyr_x", "gyr_y", "gyr_z"],
+            reading_units=["deg/s", "deg/s", "deg/s"],
+        )
+
+    def measure(
+        self, state: AircraftState, t: float
+    ) -> tuple[np.ndarray, np.ndarray]:
+        gyr = state.angular_rates
+        ideal_value = np.rad2deg(gyr)
+
+        reading = (
+            ideal_value
+            + get_white_noise(Nd=self.params.noise_density, fs=self.sample_rate, nlen=3)
+            + self.params.offset
+        )
+        reading = saturate(reading, -self.params.full_scale, +self.params.full_scale)
+        reading = digitalize(reading, self.params.full_scale, self.params.resolution)
+        return ideal_value, reading

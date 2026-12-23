@@ -8,11 +8,11 @@
 import time
 import multiprocessing as mp
 
-from simulator.aircraft import load_airframe_parameters_from_yaml
-from simulator.cli import SimConsole
+from pyuavsim.aircraft import load_airframe_parameters_from_yaml
+from pyuavsim.cli import SimConsole
 
-from simulator.plot_process import plot_process
-from simulator.simulation_process import simulation_process
+from pyuavsim.plot_process import plot_process
+from pyuavsim.simulation_process import simulation_process
 
 if __name__ == "__main__":
     dt = 0.01  # Define el valor de dt

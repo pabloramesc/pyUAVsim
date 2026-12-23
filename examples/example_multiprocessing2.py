@@ -11,19 +11,19 @@ from multiprocessing import Process, Queue
 from matplotlib import pyplot as plt
 from matplotlib.animation import FuncAnimation
 
-from simulator.gui import AttitudePositionPanel
+from pyuavsim.gui import AttitudePositionPanel
 
-from simulator.utils.simulation_data import SimulationData, SimulationDataConnector
-from simulator.aircraft import (
+from pyuavsim.utils.simulation_data import SimulationData, SimulationDataConnector
+from pyuavsim.aircraft import (
     AircraftDynamics,
     ControlDeltas,
     load_airframe_parameters_from_yaml,
 )
-from simulator.autopilot import Autopilot, AutopilotConfig
-from simulator.autopilot.mission_control import MissionControl
-from simulator.autopilot.waypoints import load_waypoints_from_txt
-from simulator.cli import SimConsole
-from simulator.gui.attitude_position_animation import AttitudePositionAnimation
+from pyuavsim.autopilot import Autopilot, AutopilotConfig
+from pyuavsim.autopilot.mission_control import MissionControl
+from pyuavsim.autopilot.waypoints import load_waypoints_from_txt
+from pyuavsim.cli import SimConsole
+from pyuavsim.gui.attitude_position_animation import AttitudePositionAnimation
 
 
 def simulation_process(q: Queue):

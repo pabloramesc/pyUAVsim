@@ -7,16 +7,16 @@
 
 import time
 
-from simulator.aircraft import (
+from pyuavsim.aircraft import (
     AircraftDynamics,
     ControlDeltas,
     load_airframe_parameters_from_yaml,
 )
-from simulator.autopilot import Autopilot, AutopilotConfig
-from simulator.autopilot.mission_control import MissionControl
-from simulator.autopilot.waypoints import load_waypoints_from_txt
-from simulator.cli.sim_console_old import SimConsoleOld as SimConsole
-from simulator.gui import AttitudePositionPanel
+from pyuavsim.autopilot import Autopilot, AutopilotConfig
+from pyuavsim.autopilot.mission_control import MissionControl
+from pyuavsim.autopilot.waypoints import load_waypoints_from_txt
+from pyuavsim.cli.sim_console_old import SimConsoleOld as SimConsole
+from pyuavsim.gui import AttitudePositionPanel
 
 params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)

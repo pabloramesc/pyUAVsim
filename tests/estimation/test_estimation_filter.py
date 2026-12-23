@@ -3,9 +3,9 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from simulator.estimation.alpha_filter import AlphaFilter
-from simulator.estimation.model_inversion import ModelInversionFilter
-from simulator.sensors.sensor_reading import SensorReading, StandardSensorReadings
+from pyuavsim.estimation.alpha_filter import AlphaFilter
+from pyuavsim.estimation.model_inversion import ModelInversionFilter
+from pyuavsim.sensors.sensor_reading import SensorReading, StandardSensorReadings
 
 
 def reading(data, sample_time=0.0, delivery_time=0.0):

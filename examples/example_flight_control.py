@@ -9,15 +9,15 @@ import time
 
 import numpy as np
 
-from simulator.aircraft import (
+from pyuavsim.aircraft import (
     AircraftDynamics,
     AircraftState,
     ControlDeltas,
     load_airframe_parameters_from_yaml,
 )
-from simulator.autopilot import Autopilot, AutopilotConfig, FlightCommand
-from simulator.cli import SimConsole
-from simulator.gui import AttitudePositionPanel
+from pyuavsim.autopilot import Autopilot, AutopilotConfig, FlightCommand
+from pyuavsim.cli import SimConsole
+from pyuavsim.gui import AttitudePositionPanel
 
 params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)

@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from simulator.aircraft.aircraft_state import AircraftState
-from simulator.sensors.compass import Compass, CompassParams
-from simulator.sensors.sensor_system import StandardSensorSystem
+from pyuavsim.aircraft.aircraft_state import AircraftState
+from pyuavsim.sensors.compass import Compass, CompassParams
+from pyuavsim.sensors.sensor_system import StandardSensorSystem
 
 
 def aircraft_state(heading: float = 0.0) -> AircraftState:

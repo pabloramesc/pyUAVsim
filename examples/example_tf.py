@@ -7,8 +7,8 @@
 
 import matplotlib.pyplot as plt
 
-from simulator.math.transfer_function import TransferFunction
-from simulator.math.root_locus import root_locus
+from pyuavsim.math.transfer_function import TransferFunction
+from pyuavsim.math.root_locus import root_locus
 
 # Example 1: 1st Order Transfer Function
 tau = 1.0  # Time constant

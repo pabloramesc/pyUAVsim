@@ -1,4 +1,4 @@
-from simulator.math.rotation import quat2euler, euler2quat, rot_matrix_zyx, rot_matrix_quat
+from pyuavsim.math.rotation import quat2euler, euler2quat, rot_matrix_zyx, rot_matrix_quat
 
 import numpy as np
 

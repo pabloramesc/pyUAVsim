@@ -1,11 +1,11 @@
 import numpy as np
 import pytest
 
-from simulator.aircraft.aircraft_state import AircraftState
-from simulator.autopilot.autopilot_config import AutopilotConfig
-from simulator.autopilot.mission_control import MissionControl
-from simulator.autopilot.waypoints import Waypoint, WaypointsList
-from simulator.estimation.estimation_filter import EstimatedState
+from pyuavsim.aircraft.aircraft_state import AircraftState
+from pyuavsim.autopilot.autopilot_config import AutopilotConfig
+from pyuavsim.autopilot.mission_control import MissionControl
+from pyuavsim.autopilot.waypoints import Waypoint, WaypointsList
+from pyuavsim.estimation.estimation_filter import EstimatedState
 
 
 def estimated_state(pn=0.0, pe=0.0, pd=-50.0):

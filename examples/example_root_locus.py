@@ -8,8 +8,8 @@
 import numpy as np
 from matplotlib import pyplot as plt
 
-from simulator.math.root_locus import root_locus
-from simulator.math.transfer_function import TransferFunction
+from pyuavsim.math.root_locus import root_locus
+from pyuavsim.math.transfer_function import TransferFunction
 
 # Example 1
 num = [1]

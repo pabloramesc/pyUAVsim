@@ -1,6 +1,6 @@
 import numpy as np
-from simulator.math.transfer_function import TransferFunction
-from simulator.math.lti_systems import zpk2tf
+from pyuavsim.math.transfer_function import TransferFunction
+from pyuavsim.math.lti_systems import zpk2tf
 
 
 def generate_dryden_gusts(

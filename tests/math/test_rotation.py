@@ -8,7 +8,7 @@
 import numpy as np
 import pytest
 
-from simulator.math.rotation import (
+from pyuavsim.math.rotation import (
     rot_matrix_axis,
     rot_matrix_zyx,
     rot_matrix_quat,

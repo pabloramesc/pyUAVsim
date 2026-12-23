@@ -1,5 +1,5 @@
 [project]
-name = "pyUAVsim"
+name = "pyuavsim"
 version = "0.1.0"
 description = "A Python-based UAV simulator"
 authors = [{ name = "Pablo Ramirez Escudero" }]
@@ -8,21 +8,22 @@ requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
 urls = {"Homepage" = "https://github.com/pabloramesc/pyUAVsim"}
+dependencies = [
+    "matplotlib==3.8.4",
+    "numpy==2.1.0",
+    "PyYAML==6.0.2",
+    "rich==13.8.0",
+    "scipy==1.14.1",
+    "toml==0.10.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.2.2", "pytest-cov"]
 
 [build-system]
-requires = ["setuptools>=42", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = [
-	"simulator*",
-	"tests*",
-	"config*"
-]
-exclude = [
-	"docs*",
-	"pics*",
-	"examples*",
-	"drafts*"
-]
+where = ["src"]
+include = ["pyuavsim*"]

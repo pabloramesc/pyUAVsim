@@ -8,7 +8,7 @@ https://opensource.org/licenses/MIT
 import numpy as np
 import pytest
 
-from simulator.autopilot.pid_controller import PIDController
+from pyuavsim.autopilot.pid_controller import PIDController
 
 
 def test_proportional():

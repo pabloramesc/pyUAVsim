@@ -22,10 +22,14 @@ To get started with the Python UAV Simulator, follow these steps:
    cd pyUAVsim
    ```
 
-3. Install the required packages:
+3. Create and activate a Python 3.12 or newer virtual environment, then install the project in editable mode:
    ```bash
-   pip install -r requirements.txt
+   python -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -e .
    ```
+
+   Editable mode makes changes in `src/pyuavsim` available without reinstalling. Import the package as `pyuavsim`, for example `from pyuavsim.aircraft import AircraftDynamics`.
 
 4. Run the example:
    ```bash
@@ -84,9 +88,10 @@ Uses the estimated state along with mission parameters or joystick/controller in
 - [ ] Unity or Unreal Engine 3D visualization framework 
 
 ## Tests
-To run all the tests and generate a coverage report in HTML:
+Install the development dependencies and run the tests with an HTML coverage report:
 ```bash
-python -m pytest --cov=simulator --cov-report html
+python -m pip install -e '.[dev]'
+python -m pytest --cov=pyuavsim --cov-report html
 ```
 
 ## License

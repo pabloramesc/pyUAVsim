@@ -10,21 +10,21 @@ import time
 import numpy as np
 from scipy import signal
 
-from simulator.aircraft import (
+from pyuavsim.aircraft import (
     AircraftDynamics,
     ControlDeltas,
     load_airframe_parameters_from_yaml,
 )
-from simulator.autopilot import (
+from pyuavsim.autopilot import (
     Autopilot,
     AutopilotConfig,
     FlightCommand,
     LinePathFollower,
     OrbitPathFollower,
 )
-from simulator.cli import SimConsole
-from simulator.gui import AttitudePositionPanel, FlightControlPanel
-from simulator.utils import wait_animation
+from pyuavsim.cli import SimConsole
+from pyuavsim.gui import AttitudePositionPanel, FlightControlPanel
+from pyuavsim.utils import wait_animation
 
 params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)

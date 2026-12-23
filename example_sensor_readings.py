@@ -7,8 +7,8 @@ https://opensource.org/licenses/MIT
 
 import tqdm
 import numpy as np
-from simulator.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
-from simulator.sensors.sensor_system import StandardSensorSystem
+from pyuavsim.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
+from pyuavsim.sensors.sensor_system import StandardSensorSystem
 
 params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)
@@ -38,13 +38,13 @@ for k in tqdm.tqdm(range(sim_steps)):
 
 # Plotting the results
 import matplotlib.pyplot as plt
-from simulator.math.rotation import quat2euler
+from pyuavsim.math.rotation import quat2euler
 
 time = np.arange(0, sim_steps * dt, dt)
 
 # Plot true accelerations vs accelerometer readings
-from simulator.math.rotation import multi_rotation, quat2euler
-from simulator.environment.constants import EARTH_GRAVITY_CONSTANT as g
+from pyuavsim.math.rotation import multi_rotation, quat2euler
+from pyuavsim.environment.constants import EARTH_GRAVITY_CONSTANT as g
 
 true_euler = quat2euler(uav_states[:, 6:10])
 gravity_acc = multi_rotation(

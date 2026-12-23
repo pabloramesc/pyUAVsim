@@ -1,4 +1,4 @@
-from simulator.math.lti_systems import *
+from pyuavsim.math.lti_systems import *
 
 num = [1, 5]
 den = [2, -3, 1]

@@ -8,7 +8,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-from simulator.aircraft import load_airframe_parameters_from_yaml, AerodynamicModel
+from pyuavsim.aircraft import load_airframe_parameters_from_yaml, AerodynamicModel
 
 params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)
