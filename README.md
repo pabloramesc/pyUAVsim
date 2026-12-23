@@ -27,11 +27,28 @@ source .venv/bin/activate
 python -m pip install -e .
 ```
 
-Run an example:
+Run the configurable example:
 
 ```bash
 python example.py
 ```
+
+### Quick start
+
+Run an Aerosonde waypoint mission using the default simulation components.
+
+```python
+from pyuavsim import FixedWing, Simulator, WaypointMission
+
+vehicle = FixedWing(model="aerosonde")
+mission = WaypointMission.from_file("config/go_waypoint.wp")
+
+sim = Simulator(vehicle, command_source=mission)
+sim.run(realtime=True, render=True)
+```
+
+See [example.py](example.py) for configurable components and
+[example_components.py](example_components.py) for the component-level simulation loop.
 
 ## Description
 
