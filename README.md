@@ -91,9 +91,9 @@ Uses the estimated state along with mission parameters or joystick/controller in
 - [x] Multi functional visualization tool based on Matplotlib
 - [x] Trim calculation
 - [x] Quaternions support
-- [ ] Wind and atmospheric models integration
+- [x] Wind and atmospheric models integration
 - [x] Realistic sensor data simulation including IMU, GPS, and barometer.
-- [ ] Actuators simulation (servos and DC motor) with realistic transfer functions
+- [x] Servo and brushless motor actuator dynamics
 - [x] Estimation filters for airtcraft's state estimation
 - [x] Implement all autopilot layers: flight control, path following, path navigator and route manager.
 - [x] Mission parametes (waypoints) support

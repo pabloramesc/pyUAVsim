@@ -3,6 +3,7 @@
 import math
 import time
 
+from pyuavsim.actuators import ActuatorSystem
 from pyuavsim.aircraft import AircraftState
 from pyuavsim.autopilot import AutopilotStatus, FlightCommand, MissionControl
 from pyuavsim.commands import WaypointMission
@@ -48,6 +49,10 @@ class Simulator:
         self.actuators = actuators if actuators is not None else vehicle.create_actuators()
 
         self.state, self.trim_control = vehicle.trim(self.dynamics, self.environment)
+        if isinstance(self.actuators, ActuatorSystem):
+            self.actuator_state = self.actuators.initialize(self.state, self.trim_control)
+        else:
+            self.actuator_state = self.trim_control
         if guidance is None or controller is None:
             config = vehicle.create_control_config(self.state, self.trim_control)
             if guidance is None:
@@ -80,9 +85,14 @@ class Simulator:
                 self.estimated_state, command, self.dt
             )
 
-        actuated = self.actuators.update(self.control, self.dt)
         conditions = self.environment.update(self.state, self.dt)
-        self.state = self.dynamics.update(self.state, actuated, self.dt, conditions)
+        if isinstance(self.actuators, ActuatorSystem):
+            self.actuator_state = self.actuators.update(
+                self.control, self.dt, state=self.state, env=conditions
+            )
+        else:
+            self.actuator_state = self.actuators.update(self.control, self.dt)
+        self.state = self.dynamics.update(self.state, self.actuator_state, self.dt, conditions)
         self.clock.tick()
         return self.state
 

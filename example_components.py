@@ -1,6 +1,6 @@
 """Run a complete UAV mission simulation with live visualization."""
 
-from pyuavsim.actuators import ActuatorSystem
+from pyuavsim.actuators import ActuatorSystem, BrushlessMotor, Servo
 from pyuavsim.aircraft import (
     AircraftDynamics,
     load_airframe_parameters_from_yaml,
@@ -43,7 +43,10 @@ mission = MissionControl(config)
 mission.initialize(waypoints, airspeed)
 controller = Autopilot(config, mode="direct")
 controller.initialize(true_state, trim_control)
-actuators = ActuatorSystem()
+actuators = ActuatorSystem(
+    aileron=Servo(), elevator=Servo(), rudder=Servo(), motor=BrushlessMotor(params)
+)
+actuators.initialize(true_state, trim_control)
 
 # Display
 cli = SimConsole()
@@ -63,8 +66,10 @@ while True:
     control, status = controller.update(estimated_state, flight_cmd, clock.dt)
 
     # Apply controls and advance the aircraft
-    effective_control = actuators.update(control, clock.dt)
     conditions = environment.update(true_state, clock.dt)
+    effective_control = actuators.update(
+        control, clock.dt, state=true_state, env=conditions
+    )
     true_state = aircraft.update(true_state, effective_control, clock.dt, conditions)
 
     clock.tick()

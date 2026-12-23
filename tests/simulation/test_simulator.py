@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from pyuavsim import FixedWing, Simulator, WaypointMission
-from pyuavsim.actuators import ActuatorSystem
+from pyuavsim.actuators import ActuatorState, ActuatorSystem
 from pyuavsim.autopilot import Autopilot
 from pyuavsim.environment import Environment
 from pyuavsim.estimation import FullStateEKF, ModelInversionFilter
@@ -23,6 +23,9 @@ def test_high_level_mission_runs_with_default_components(mission, tmp_path, monk
     assert isinstance(sim.estimator, FullStateEKF)
     assert isinstance(sim.controller, Autopilot)
     assert sim.state.airspeed == pytest.approx(25.0)
+    assert isinstance(sim.actuator_state, ActuatorState)
+    assert sim.actuator_state.propeller_speed > 0.0
+    np.testing.assert_allclose(sim.actuator_state.controls.values, sim.trim_control.values)
 
     sim.step()
     assert sim.status.mode == "direct"
@@ -32,6 +35,7 @@ def test_high_level_mission_runs_with_default_components(mission, tmp_path, monk
     assert sim.clock.step == 511
     assert sim.status.mode == "navigation"
     assert np.isfinite(state.x).all()
+    assert np.isfinite(sim.actuator_state.propeller_speed)
     assert sim.guidance.t == pytest.approx(sim.clock.time)
 
 

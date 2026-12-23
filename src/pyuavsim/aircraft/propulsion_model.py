@@ -5,6 +5,7 @@ import numpy as np
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.airframe_parameters import AirframeParameters
 from pyuavsim.aircraft.actuator_commands import ActuatorCommands
+from pyuavsim.aircraft.actuator_state import ActuatorState
 
 
 class PropulsionModel:
@@ -17,7 +18,7 @@ class PropulsionModel:
         self.params = params
 
     def calculate_forces_moments(
-        self, state: AircraftState, deltas: ActuatorCommands
+        self, state: AircraftState, deltas: ActuatorCommands | ActuatorState
     ) -> np.ndarray:
         """Calcuate propulsion forces and moments acting on the aircraft.
 
@@ -29,13 +30,13 @@ class PropulsionModel:
             Calculated external forces and moments array in body frame: [fx, fy, fx, l,
             m, n]
         """
-        Vin = self.params.Vmax * deltas.throttle
+        speed = deltas.propeller_speed if isinstance(deltas, ActuatorState) else None
+        if speed is None:
+            voltage = self.params.Vmax * deltas.throttle
+            speed = self.propeller_speed(voltage, state.airspeed, state.rho)
 
-        # propulsion forces in body frame
-        T_prop = self.propulsion_force(Vin, state.airspeed, state.rho)
-
-        # propulsion moments
-        Q_prop = self.propulsion_moment(Vin, state.airspeed, state.rho)
+        T_prop = self.thrust_from_speed(speed, state.airspeed, state.rho)
+        Q_prop = self.torque_from_speed(speed, state.airspeed, state.rho)
 
         # total forces and moments
         u = np.zeros(6)
@@ -81,12 +82,8 @@ class PropulsionModel:
         Returns:
             The motor force acting on the aircraft in newtons (N)
         """
-        rho = self.params.rho if rho is None else rho
-        Omega = self.propeller_speed(Vin, Va, rho)
-        Jprop = 2.0 * np.pi * Va / (Omega * self.params.Dprop)  # advance ratio
-        CT_vs_J = self.params.CT0 + self.params.CT1 * Jprop + self.params.CT2 * Jprop**2
-        Tp = rho * (0.5 * Omega / np.pi) ** 2 * self.params.Dprop**4 * CT_vs_J
-        return Tp  # motor thrust
+        speed = self.propeller_speed(Vin, Va, rho)
+        return self.thrust_from_speed(speed, Va, rho)
 
     def propulsion_moment(self, Vin: float, Va: float, rho: float | None = None) -> float:
         """Calculate the motor moment acting on the aircraft.
@@ -99,9 +96,26 @@ class PropulsionModel:
         Returns:
             The motor moment acting on the aircraft in newton-meters (Nm)
         """
+        speed = self.propeller_speed(Vin, Va, rho)
+        return self.torque_from_speed(speed, Va, rho)
+
+    def thrust_from_speed(self, speed: float, Va: float, rho: float | None = None) -> float:
+        """Calculate thrust in N from the actual shaft speed in rad/s."""
         rho = self.params.rho if rho is None else rho
-        Omega = self.propeller_speed(Vin, Va, rho)
-        Jprop = 2.0 * np.pi * Va / (Omega * self.params.Dprop)  # advance ratio
-        CQ_vs_J = self.params.CQ0 + self.params.CQ1 * Jprop + self.params.CQ2 * Jprop**2
-        Qp = rho * (0.5 * Omega / np.pi) ** 2 * self.params.Dprop**5 * CQ_vs_J
-        return Qp  # motor torque
+        n = speed / (2.0 * np.pi)
+        advance = Va / self.params.Dprop
+        # Expanded advance-ratio polynomial remains finite at zero shaft speed.
+        return rho * self.params.Dprop**4 * (
+            self.params.CT0 * n**2 + self.params.CT1 * n * advance
+            + self.params.CT2 * advance**2
+        )
+
+    def torque_from_speed(self, speed: float, Va: float, rho: float | None = None) -> float:
+        """Calculate aerodynamic load torque in Nm from shaft speed in rad/s."""
+        rho = self.params.rho if rho is None else rho
+        n = speed / (2.0 * np.pi)
+        advance = Va / self.params.Dprop
+        return rho * self.params.Dprop**5 * (
+            self.params.CQ0 * n**2 + self.params.CQ1 * n * advance
+            + self.params.CQ2 * advance**2
+        )

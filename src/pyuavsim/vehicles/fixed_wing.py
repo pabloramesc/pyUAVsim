@@ -4,7 +4,7 @@ from importlib.resources import as_file, files
 
 import numpy as np
 
-from pyuavsim.actuators import ActuatorSystem
+from pyuavsim.actuators import ActuatorSystem, BrushlessMotor, Servo
 from pyuavsim.aircraft import (
     ActuatorCommands,
     AircraftDynamics,
@@ -55,7 +55,10 @@ class FixedWing:
         return FullStateEKF()
 
     def create_actuators(self) -> ActuatorSystem:
-        return ActuatorSystem()
+        return ActuatorSystem(
+            aileron=Servo(), elevator=Servo(), rudder=Servo(),
+            motor=BrushlessMotor(self.params),
+        )
 
     def trim(
         self, dynamics: AircraftDynamics, environment: Environment

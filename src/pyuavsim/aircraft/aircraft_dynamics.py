@@ -10,6 +10,7 @@ from pyuavsim.aircraft.aerodynamic_model import AerodynamicModel
 from pyuavsim.aircraft.aircraft_state import AircraftState
 from pyuavsim.aircraft.airframe_parameters import AirframeParameters
 from pyuavsim.aircraft.actuator_commands import ActuatorCommands
+from pyuavsim.aircraft.actuator_state import ActuatorState
 from pyuavsim.aircraft.propulsion_model import PropulsionModel
 from pyuavsim.environment.atmosphere import AtmosphericConditions
 from pyuavsim.environment.constants import EARTH_GRAVITY_CONSTANT, EARTH_GRAVITY_VECTOR
@@ -37,7 +38,7 @@ class AircraftDynamics:
     def update(
         self,
         state: AircraftState,
-        control: ActuatorCommands,
+        control: ActuatorCommands | ActuatorState,
         dt: float,
         env: EnvironmentConditions | None = None,
     ) -> AircraftState:
@@ -67,7 +68,9 @@ class AircraftDynamics:
             x=x, x_dot=x_dot, use_quat=self.use_quat, env=state.env
         )
 
-    def forces_moments(self, state: AircraftState, deltas: ActuatorCommands) -> np.ndarray:
+    def forces_moments(
+        self, state: AircraftState, deltas: ActuatorCommands | ActuatorState
+    ) -> np.ndarray:
         """Calcuate external forces and moments acting on the aircraft due to gravity, aerodynamics and propulsion.
 
         Args:
@@ -82,7 +85,8 @@ class AircraftDynamics:
         ug = np.concatenate([fg, np.zeros(3)])  # gravity doesn't generate any moment
 
         # aerodynamic forces and moments
-        ua = self.aerodynamics.calculate_forces_moments(state, deltas)
+        controls = deltas.controls if isinstance(deltas, ActuatorState) else deltas
+        ua = self.aerodynamics.calculate_forces_moments(state, controls)
 
         # propulsion forces and moments
         up = self.propulsion.calculate_forces_moments(state, deltas)
