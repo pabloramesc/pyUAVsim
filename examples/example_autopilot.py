@@ -7,7 +7,6 @@ from scipy import signal
 
 from pyuavsim.aircraft import (
     AircraftDynamics,
-    ControlInputs,
     load_airframe_parameters_from_yaml,
 )
 from pyuavsim.autopilot import (
@@ -24,30 +23,12 @@ params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)
 
 dt = 0.01
-x0 = np.array(
-    [
-        0.0,  # pd
-        0.0,  # pe
-        0.0,  # pn
-        25.0,  # u
-        0.0,  # v
-        0.0,  # w
-        1.0,  # q0
-        0.0,  # q1
-        0.0,  # q2
-        0.0,  # q3
-        0.0,  # p
-        0.0,  # q
-        0.0,  # r
-    ]
-)
-uav = AircraftDynamics(dt, aerosonde_params, use_quat=True, x0=x0)
-x_trim, delta_trim = uav.trim(Va=25.0)
+uav = AircraftDynamics(aerosonde_params, use_quat=True)
+state, trim_control = uav.trim(Va=25.0)
 
 config = AutopilotConfig()
-trim_control = ControlInputs(delta_trim)
-config.calculate_control_gains(aerosonde_params, uav.state, trim_control)
-autopilot = Autopilot(config, deltas0=trim_control)
+config.calculate_control_gains(aerosonde_params, state, trim_control)
+autopilot = Autopilot(config, control_ini=trim_control)
 line_follower = LinePathFollower(autopilot.config)
 line_follower.set_path(np.array([0, 500, -1e3]), np.array([1, 0, -0.2]))
 orbit_follower = OrbitPathFollower(autopilot.config)
@@ -64,7 +45,8 @@ while True:
     t_sim += dt
     k_sim += 1
 
-    uav.update(autopilot.control_deltas)  # update simulation states
+    control = autopilot.control_deltas
+    state = uav.update(state, control, dt)
 
     # roll_cmd = np.deg2rad(0.0) * signal.square(2*np.pi*0.1*t_sim)
     # roll_cmd = np.deg2rad(45.0) * np.sin(2*np.pi*(t_sim/60.0)*t_sim)
@@ -74,22 +56,22 @@ while True:
     # h_cmd = 0.0 * signal.sawtooth(2*np.pi*0.01*t_sim, width=0.5)
     # X_cmd = np.deg2rad(90.0) * signal.square(2*np.pi*0.01*t_sim)
 
-    # X_cmd, h_cmd = line_follower.guidance(uav.state.ned_position, uav.state.course_angle)
+    # X_cmd, h_cmd = line_follower.guidance(state.ned_position, state.course_angle)
     X_cmd, h_cmd = orbit_follower.guidance(
-        uav.state.ned_position, uav.state.course_angle
+        state.ned_position, state.course_angle
     )
 
     commands = FlightCommand(course=X_cmd, altitude=h_cmd, airspeed=Va_cmd)
-    autopilot.update(uav.state, commands, dt)
+    autopilot.update(state, commands, dt)
 
-    gui1.add_data(state=uav.state)
+    gui1.add_data(state=state)
     gui2.add_data(time=t_sim, ap_status=autopilot.status)
 
     if k_sim % 100 == 0:  # update interface each 10 steps
         t_real = time.time() - t0
         cli.print_time(t_sim, t_real, dt, k_sim, style="simple")
-        cli.print_aircraft_state(uav.state, style="simple")
-        cli.print_control_deltas(uav.control_deltas, style="simple")
+        cli.print_aircraft_state(state, style="simple")
+        cli.print_control_deltas(control, style="simple")
         cli.print_autopilot_status(autopilot.status, style="simple")
-        gui1.update(state=uav.state, pause=0.01)
+        gui1.update(state=state, pause=0.01)
         gui2.update(pause=0.01)

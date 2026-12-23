@@ -14,163 +14,53 @@ from pyuavsim.math.rotation import (
 
 
 class AircraftState:
+    """Snapshot of aircraft state and derived flight quantities.
+
+    Attributes:
+        x: State vector [pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r]
+            for Euler angles, or [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]
+            for quaternions. Defaults to a stationary aircraft with level attitude.
+        x_dot: State time derivative, matching the shape of x. Defaults to zero.
+        wind: Wind velocity [wn, we, wd] in the NED frame, in m/s.
+        use_quat: Use quaternion attitude representation.
+        rho: Air density at the current altitude.
+        R_vb: Rotation matrix from vehicle frame to body frame.
+        R_wb: Rotation matrix from wind frame to body frame.
+        R_sb: Rotation matrix from stability frame to body frame.
+    """
+
     def __init__(
         self,
-        x0: np.ndarray | None = None,
-        wind0: np.ndarray = np.zeros(3),
-        use_quat: bool = False,
-    ) -> None:
-        """Initialize the AircraftState class.
-
-        Args:
-            x0: Initial state vector. The structure of this array depends on the
-                orientation representation selected by `use_quat`: If euler angles are
-                used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch,
-                yaw, p, q, r] If quaternions are used, the array contains 13 elements:
-                [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r] By default None
-            wind0: Initial wind vector (3-size array: wx, wy, wz in m/s), by default
-                np.zeros(3)
-            use_quat: Flag to indicate whether to use quaternions for representing
-                orientation. If True, quaternions will be used; otherwise, Euler angles
-                will be used. By default False
-
-        Notes:
-            The aircraft's state array `x` elements:
-            - pn: Position North (meters)
-            - pe: Position East (meters)
-            - pd: Position Down (meters)
-            - u: Velocity in body frame x-direction (m/s)
-            - v: Velocity in body frame y-direction (m/s)
-            - w: Velocity in body frame z-direction (m/s)
-            - roll: Roll angle (radians)
-            - pitch: Pitch angle (radians)
-            - yaw: Yaw angle (radians)
-            - p: Roll rate (radians/s)
-            - q: Pitch rate (radians/s)
-            - r: Yaw rate (radians/s)
-            - q0, q1, q2, q3: Quaternions representing the aircraft's orientation
-        """
-        self.use_quat = use_quat
-
-        if self.use_quat:
-            self._x = np.zeros(13)
-            self._x[6] = 1.0  # neutral quaternion is [1, 0, 0, 0]
-            self._x_dot = np.zeros(13)
-        else:
-            self._x = np.zeros(12)
-            self._x_dot = np.zeros(12)
-
-        if x0 is not None:
-            self._check_state_array(x0)
-            self._x = np.copy(x0)
-
-        self.rho = isa_density(0.0)
-
-        self._check_wind_array(wind0)
-        self._wind = np.copy(wind0)
-
-        if self.use_quat:
-            self._R_vb = rot_matrix_quat(self.quaternions)
-        else:
-            self._R_vb = rot_matrix_zyx(self.attitude_angles)  # vehicle to body frame
-        self._R_wb = rot_matrix_wind(self.alpha, self.beta)  # wind to body frame
-        self._R_sb = rot_matrix_wind(self.alpha, 0.0)  # stability to body frame
-
-    def update(
-        self,
-        x: np.ndarray,
+        x: np.ndarray | None = None,
         x_dot: np.ndarray | None = None,
         wind: np.ndarray | None = None,
+        use_quat: bool = False,
     ) -> None:
-        """Update aircraft state, optional state derivative, and wind vector.
-
-        Args:
-            x: Aircraft's state vector. The structure of this array depends on the
-                orientation representation selected by `use_quat`: If euler angles are
-                used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch,
-                yaw, p, q, r]. If quaternions are used, the array contains 13 elements:
-                [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]. By default None.
-            x_dot: Aircraft's state derivative. The size corresponds to `x` state vector
-                depending on `use_quat` value. By defaut None.
-            wind: 3-size array with wind velocity in NED frame: [wn, we, wd], by defaut
-                None.
-
-        Notes:
-            The aircraft's state array `x` elements:
-            - pn: Position North (meters)
-            - pe: Position East (meters)
-            - pd: Position Down (meters)
-            - u: Velocity in body frame x-direction (m/s)
-            - v: Velocity in body frame y-direction (m/s)
-            - w: Velocity in body frame z-direction (m/s)
-            - roll: Roll angle (radians)
-            - pitch: Pitch angle (radians)
-            - yaw: Yaw angle (radians)
-            - p: Roll rate (radians/s)
-            - q: Pitch rate (radians/s)
-            - r: Yaw rate (radians/s)
-            - q0, q1, q2, q3: Quaternions representing the aircraft's orientation
-        """
+        self.use_quat: bool = use_quat
+        size = 13 if use_quat else 12
+        if x is None:
+            x = np.zeros(size)
+            if use_quat:
+                x[6] = 1.0
+        x_dot = np.zeros(size) if x_dot is None else x_dot
+        wind = np.zeros(3) if wind is None else wind
 
         self._check_state_array(x)
-        self._x = np.copy(x)
+        self._check_state_array(x_dot)
+        self._check_wind_array(wind)
 
-        if x_dot is not None:
-            self._check_state_array(x_dot)
-            self._x_dot = np.copy(x_dot)
-
-        self.rho = isa_density(self.altitude)
-
-        if wind is not None:
-            self._check_wind_array(wind)
-            self._wind = np.copy(wind)
+        self.x: np.ndarray = np.array(x, copy=True)
+        self.x_dot: np.ndarray = np.array(x_dot, copy=True)
+        self.wind: np.ndarray = np.array(wind, copy=True)
+        self.rho: float = isa_density(self.altitude)
 
         if self.use_quat:
-            self._R_vb = rot_matrix_quat(self.quaternions)
+            R_vb = rot_matrix_quat(self.quaternions)
         else:
-            self._R_vb = rot_matrix_zyx(self.attitude_angles)  # vehicle to body frame
-        self._R_wb = rot_matrix_wind(self.alpha, self.beta)  # wind to body frame
-        self._R_sb = rot_matrix_wind(self.alpha, 0.0)  # stability to body frame
-
-    @property
-    def x(self) -> np.ndarray:
-        """Aircraft's state array.
-
-        The structure of this array depends on the orientation representation selected by `use_quat`:
-        - If euler angles are used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r]
-        - If quaternions are used, the array contains 13 elements: [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]
-        """
-        return self._x
-
-    @property
-    def x_dot(self) -> np.ndarray:
-        """Aircraft's state time derivative (dx/dt).
-
-        The structure of this array depends on the orientation representation selected by `use_quat`:
-        - If euler angles are used, the array contains 12 elements: d(pn, pe, pd, u, v, w, roll, pitch, yaw, p, q, r)/dt
-        - If quaternions are used, the array contains 13 elements: d(pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r)/dt
-        """
-        return self._x_dot
-
-    @property
-    def wind(self) -> np.ndarray:
-        """3-size array with NED frame wind velocity [wn, we, wd] in m/s."""
-        return self._wind
-
-    @property
-    def R_vb(self) -> np.ndarray:
-        """Transformation matrix from vehicle frame to body frame (R^b_v)."""
-        return self._R_vb
-
-    @property
-    def R_wb(self) -> np.ndarray:
-        """Transformation matrix from wind frame to body frame (R^b_w)."""
-        return self._R_wb
-
-    @property
-    def R_sb(self) -> np.ndarray:
-        """Transformation matrix from stability frame to body frame (R^b_s)."""
-        return self._R_sb
+            R_vb = rot_matrix_zyx(self.attitude_angles)
+        self.R_vb: np.ndarray = R_vb
+        self.R_wb: np.ndarray = rot_matrix_wind(self.alpha, self.beta)
+        self.R_sb: np.ndarray = rot_matrix_wind(self.alpha, 0.0)
 
     @property
     def ned_position(self) -> np.ndarray:

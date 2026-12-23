@@ -4,7 +4,7 @@ import time
 
 import numpy as np
 
-from pyuavsim.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
+from pyuavsim.aircraft import AircraftDynamics, AircraftState, ControlInputs, load_airframe_parameters_from_yaml
 from pyuavsim.cli import SimConsole
 from pyuavsim.gui import AttitudePositionPanel
 from pyuavsim.utils import wait_animation
@@ -30,7 +30,9 @@ x0 = np.array(
         0.0,  # r
     ]
 )
-uav = AircraftDynamics(dt, aerosonde_params, use_quat=True, x0=x0)
+uav = AircraftDynamics(aerosonde_params, use_quat=True)
+state = AircraftState(x0, use_quat=True)
+control = ControlInputs()
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=True)
@@ -42,11 +44,11 @@ while True:
     sim_time += dt
     sim_iter += 1
 
-    uav.update()  # update simulation states
+    state = uav.update(state, control, dt)  # update simulation states
     
-    gui.add_data(uav.state, sim_time)
+    gui.add_data(state, sim_time)
 
     if sim_iter % 10 == 0:  # update interface each 10 steps
         real_time = time.time() - real_t0
-        cli.print_aircraft_state(sim_time, real_time, uav.state)
-        gui.update(uav.state, pause=0.01)
+        cli.print_aircraft_state(sim_time, real_time, state)
+        gui.update(state, pause=0.01)

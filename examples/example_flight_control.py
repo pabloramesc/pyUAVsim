@@ -6,8 +6,6 @@ import numpy as np
 
 from pyuavsim.aircraft import (
     AircraftDynamics,
-    AircraftState,
-    ControlInputs,
     load_airframe_parameters_from_yaml,
 )
 from pyuavsim.autopilot import Autopilot, AutopilotConfig, FlightCommand
@@ -18,16 +16,15 @@ params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)
 
 dt = 0.01
-uav = AircraftDynamics(dt, aerosonde_params, use_quat=True)
-uav.trim(25.0, np.deg2rad(10.0), 500, update=True, verbose=False)
+uav = AircraftDynamics(aerosonde_params, use_quat=True)
+state, _ = uav.trim(25.0, np.deg2rad(10.0), 500, verbose=False)
 
-x_trim, delta_trim = uav.trim(Va=uav.state.airspeed, update=False, verbose=False)
+state_trim, trim_control = uav.trim(Va=state.airspeed, verbose=False)
 config = AutopilotConfig()
-trim_control = ControlInputs(delta_trim)
 config.calculate_control_gains(
-    aerosonde_params, AircraftState(x_trim, use_quat=True), trim_control
+    aerosonde_params, state_trim, trim_control
 )
-ap = Autopilot(config, deltas0=trim_control)
+ap = Autopilot(config, control_ini=trim_control)
 
 cli = SimConsole()
 gui = AttitudePositionPanel(use_blit=True, pos_3d=True)
@@ -40,17 +37,17 @@ while True:
     k_sim += 1
 
     commands = FlightCommand(course=np.deg2rad(180.0), altitude=1e3)
-    control = ap.update(uav.state, commands, dt)
+    control = ap.update(state, commands, dt)
 
-    uav.update(control)
+    state = uav.update(state, control, dt)
 
-    gui.add_data(state=uav.state)
+    gui.add_data(state=state)
 
     if k_sim % 10 == 0:  # update interface each 10 steps
         t_real = time.time() - t0
         cli.clear()
         cli.print_time(t_sim, t_real, dt, k_sim)
-        cli.print_aircraft_state(uav.state)
-        cli.print_control_deltas(uav.control_deltas)
+        cli.print_aircraft_state(state)
+        cli.print_control_deltas(control)
         cli.print_autopilot_status(ap.status)
-        gui.update(state=uav.state, pause=0.01)
+        gui.update(state=state, pause=0.01)

@@ -16,75 +16,38 @@ from pyuavsim.math.rotation import euler2quat, rot_matrix_quat, rot_matrix_zyx
 
 class AircraftDynamics:
     def __init__(
-        self,
-        dt: float,
-        params: AirframeParameters,
-        use_quat: bool = False,
-        wind0: np.ndarray = np.zeros(3),
-        x0: np.ndarray | None = None,
-        delta0: np.ndarray | None = None,
+        self, params: AirframeParameters, use_quat: bool = False
     ) -> None:
-        """Initialize the AircraftDynamics class.
+        """Initialize the aircraft dynamics model.
 
         Args:
-            dt: Time step for integration (seconds)
-            params: Parameters of the airframe
-            use_quat: Flag to indicate whether to use quaternions for representing
-                orientation. If True, quaternions will be used; otherwise, Euler angles
-                will be used. By default False
-            wind0: Initial wind vector in NED frame (3-size array: wn, we, wd in m/s),
-                by default np.zeros(3)
-            x0: Initial state vector. The structure of this array depends on the
-                orientation representation selected by `use_quat`: If euler angles are
-                used, the array contains 12 elements: [pn, pe, pd, u, v, w, roll, pitch,
-                yaw, p, q, r] If quaternions are used, the array contains 13 elements:
-                [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r] By default None
-            delta0: Initial delta array (4 variables: delta_a, delta_e, delta_r,
-                delta_t), by default None
+            params: Airframe parameters.
+            use_quat: Use quaternion attitude representation instead of Euler angles.
         """
-        self.t = 0.0
-        self.dt = dt
-
         self.use_quat = use_quat
-
-        self.u = np.zeros(6)
-
         self.params = params
-        self.control_deltas = ControlInputs(delta0)
-        self.state = AircraftState(x0, wind0, use_quat)
         self.aerodynamics = AerodynamicModel(params)
         self.propulsion = PropulsionModel(params)
 
-    def set_state(self, x: np.ndarray) -> None:
-        self.state.update(x)
-
-    def set_control_deltas(self, delta: np.ndarray) -> None:
-        self.control_deltas.update(delta)
-
-    def update(self, deltas: ControlInputs | None = None) -> AircraftState:
-        """Update aircraft's state simulating the flight dynamics.
-
-        Firstly, forces and moments are calculated using gravity, aerodynamics and propulsion models.
-        Then, numeric integration of the kinematic and dynamic equations provide the new updated state.
-
-        If `deltas` parameter is provided,
-        internal control deltas atribute will be updated before new state calculation.
+    def update(
+        self, state: AircraftState, control: ControlInputs, dt: float
+    ) -> AircraftState:
+        """Propagate the aircraft state through one simulation step.
 
         Args:
-            deltas: Current control deltas, by default None
+            state: Current aircraft state.
+            control: Control inputs applied during the step.
+            dt: Integration timestep in seconds.
 
         Returns:
-            New updated aricraft's state
+            New aircraft state, including its derivative and wind vector.
         """
-        if not deltas is None:
-            self.control_deltas = deltas
-        u = self.forces_moments(self.state, self.control_deltas)
-        x = self.kinematics_dynamics(self.state.x, u)
+        if state.use_quat != self.use_quat:
+            raise ValueError("Aircraft state orientation must match the dynamics model.")
+        u = self.forces_moments(state, control)
+        x = self.kinematics_dynamics(state.x, u, dt)
         x_dot = self.state_derivatives(x, u)
-        self.t += self.dt
-        self.u = u
-        self.state.update(x, x_dot)
-        return self.state
+        return AircraftState(x=x, x_dot=x_dot, wind=state.wind, use_quat=self.use_quat)
 
     def forces_moments(self, state: AircraftState, deltas: ControlInputs) -> np.ndarray:
         """Calcuate external forces and moments acting on the aircraft due to gravity, aerodynamics and propulsion.
@@ -109,7 +72,7 @@ class AircraftDynamics:
         # total forces and moments
         return ug + ua + up
 
-    def kinematics_dynamics(self, x: np.ndarray, u: np.ndarray) -> np.ndarray:
+    def kinematics_dynamics(self, x: np.ndarray, u: np.ndarray, dt: float) -> np.ndarray:
         """Integrate the kinematic and dynamic equations to calculate the new state.
 
         Args:
@@ -120,6 +83,7 @@ class AircraftDynamics:
                 [pn, pe, pd, u, v, w, q0, q1, q2, q3, p, q, r]. By default None
             u: 6-size array with external forces and moments in body frame [fx, fy, fz,
                 l, m, n].
+            dt: Integration timestep in seconds.
 
         Returns:
             12-size array with updated state after integration: [pn, pe, pd, u, v, w,
@@ -149,8 +113,10 @@ class AircraftDynamics:
             - m: External moment around body y-axis (Nm)
             - n: External moment around body z-axis (Nm)
         """
+        if not 0.0 < dt < float("inf"):
+            raise ValueError("dt must be finite and positive.")
         func = lambda t, y: self.state_derivatives(y, u)
-        dx = rk4(func, self.t, x, self.dt)
+        dx = rk4(func, 0.0, x, dt)
         x2 = x + dx
         if self.use_quat:  # normalize quaternion after integration step
             quat_norm = np.linalg.norm(x2[6:10])
@@ -292,32 +258,22 @@ class AircraftDynamics:
         Va: float,
         gamma: float = 0.0,
         R_orb: float = np.inf,
-        update: bool = True,
         verbose: bool = True,
-    ) -> tuple[np.ndarray, np.ndarray]:
+    ) -> tuple[AircraftState, ControlInputs]:
         """Calculate the state and control inputs for steady flight.
-
-        If `update` is True, the internal `state` and `deltas` of the aircraft are updated
-        with the computed trim values.
 
         Args:
             Va: The trim airspeed value in m/s
             gamma: The trim path angle in radians, by default 0.0
             R_orb: The trim orbit radius in meters, by default np.inf
-            update: To update internal state and deltas with calculated trim, by default
-                True
+            verbose: Print trim calculation progress and results.
 
         Returns:
-            The trimmed aircraft's state `x_trim` and trimmed control deltas
-            `delta_trim`
+            The trimmed aircraft state and control inputs.
         """
         if verbose:
             print("Calculating trim states and deltas...")
             print(f"Trim conditions: Va={Va} m/s, gamma={gamma} rad, R_orb={R_orb} m")
-
-        # force euler angles before trim calculation
-        prev_use_quat = self.use_quat  # store previous value to restore it later
-        self.use_quat = False
 
         # desired derivative state for the trim conditions
         x_dot_trim = np.zeros(12)
@@ -328,10 +284,12 @@ class AircraftDynamics:
 
         # cuadratic error between desired x_dot_trim and dynamics function
         def objective(y: np.ndarray) -> float:
-            state = AircraftState(y[0:12], use_quat=False)
+            x = y[0:12].copy()
+            x[2] = 0.0  # Trim is calculated at sea level.
+            state = AircraftState(x, use_quat=False)
             deltas = ControlInputs(y[12:16])
             u = self.forces_moments(state, deltas)
-            x_dot = self.state_derivatives(state.x, u)
+            x_dot = self._state_derivatives_euler(state.x, u)
             err = sum((x_dot_trim - x_dot) ** 2)
             return err
 
@@ -388,9 +346,6 @@ class AircraftDynamics:
             else:
                 print("Trim calculation failed!")
 
-        # restore previous use_quat value
-        self.use_quat = prev_use_quat
-
         # compute trimmed states
         alpha = state_trim.alpha
         beta = state_trim.beta
@@ -427,11 +382,4 @@ class AircraftDynamics:
             x_trim[10] = Va / R_orb * np.sin(roll) * np.cos(pitch)  # q
             x_trim[11] = Va / R_orb * np.cos(roll) * np.cos(pitch)  # r
 
-        # update internal atributes if needed
-        if update:
-            self.set_state(x_trim)
-            self.set_control_deltas(deltas_trim.delta)
-            if verbose:
-                print("Internal states and deltas updated with calculated trim.")
-
-        return x_trim, deltas_trim.delta
+        return AircraftState(x_trim, use_quat=self.use_quat), deltas_trim

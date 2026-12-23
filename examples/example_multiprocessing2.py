@@ -7,7 +7,6 @@ from matplotlib import pyplot as plt
 
 from pyuavsim.aircraft import (
     AircraftDynamics,
-    ControlInputs,
     load_airframe_parameters_from_yaml,
 )
 from pyuavsim.autopilot import Autopilot, AutopilotConfig
@@ -24,13 +23,12 @@ def simulation_process(q: Queue):
 
     params_file = r"config/aerosonde_parameters.yaml"
     aerosonde_params = load_airframe_parameters_from_yaml(params_file)
-    uav = AircraftDynamics(dt, aerosonde_params, use_quat=True)
-    x_trim, delta_trim = uav.trim(Va=25.0)
+    uav = AircraftDynamics(aerosonde_params, use_quat=True)
+    state, trim_control = uav.trim(Va=25.0)
 
     config = AutopilotConfig()
-    trim_control = ControlInputs(delta_trim)
-    config.calculate_control_gains(aerosonde_params, uav.state, trim_control)
-    autopilot = Autopilot(config, deltas0=trim_control)
+    config.calculate_control_gains(aerosonde_params, state, trim_control)
+    autopilot = Autopilot(config, control_ini=trim_control)
 
     waypoints_file = r"config/go_waypoint.wp"
     waypoints_list = load_waypoints_from_txt(waypoints_file)
@@ -43,18 +41,19 @@ def simulation_process(q: Queue):
         sim_t += dt
         sim_k += 1
 
-        uav.update(autopilot.control_deltas)  # update simulation states
+        control = autopilot.control_deltas
+        state = uav.update(state, control, dt)
 
-        flight_cmd = mission.update(uav.state, dt)
-        autopilot.update(uav.state, flight_cmd, dt)
+        flight_cmd = mission.update(state, dt)
+        autopilot.update(state, flight_cmd, dt)
 
         q.put(
             SimulationData(
                 dt,
                 sim_t,
                 sim_k,
-                uav.state,
-                uav.control_deltas,
+                state,
+                control,
                 autopilot.status,
                 mission,
                 mission.route_manager,

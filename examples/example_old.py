@@ -4,7 +4,6 @@ import time
 
 from pyuavsim.aircraft import (
     AircraftDynamics,
-    ControlInputs,
     load_airframe_parameters_from_yaml,
 )
 from pyuavsim.autopilot import Autopilot, AutopilotConfig
@@ -17,13 +16,12 @@ params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)
 
 dt = 0.01
-uav = AircraftDynamics(dt, aerosonde_params, use_quat=True)
-x_trim, delta_trim = uav.trim(Va=25.0)
+uav = AircraftDynamics(aerosonde_params, use_quat=True)
+state, trim_control = uav.trim(Va=25.0)
 
 config = AutopilotConfig()
-trim_control = ControlInputs(delta_trim)
-config.calculate_control_gains(aerosonde_params, uav.state, trim_control)
-autopilot = Autopilot(config, deltas0=trim_control)
+config.calculate_control_gains(aerosonde_params, state, trim_control)
+autopilot = Autopilot(config, control_ini=trim_control)
 
 waypoints_file = r"config/go_waypoint.wp"
 waypoints_list = load_waypoints_from_txt(waypoints_file)
@@ -39,20 +37,21 @@ while True:
     t_sim += dt
     k_sim += 1
 
-    uav.update(autopilot.control_deltas)  # update simulation states
+    control = autopilot.control_deltas
+    state = uav.update(state, control, dt)
 
-    flight_cmd = mission.update(uav.state, dt)
-    autopilot.update(uav.state, flight_cmd, dt)
+    flight_cmd = mission.update(state, dt)
+    autopilot.update(state, flight_cmd, dt)
 
-    gui.add_data(state=uav.state)
+    gui.add_data(state=state)
 
     t_real = time.time() - t0
     if t_sim > t_real:
         cli.clear()
         cli.print_time(t_sim, t_real, dt, k_sim)
-        cli.print_aircraft_state(uav.state)
-        cli.print_control_deltas(uav.control_deltas)
+        cli.print_aircraft_state(state)
+        cli.print_control_deltas(control)
         cli.print_autopilot_status(autopilot.status)
         cli.print_mission_status(mission)
         cli.print_waypoints_table(mission.route_manager)
-        gui.update(state=uav.state, pause=0.01)
+        gui.update(state=state, pause=0.01)

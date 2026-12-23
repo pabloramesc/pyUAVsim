@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from pyuavsim.aircraft import AircraftDynamics, load_airframe_parameters_from_yaml
+from pyuavsim.aircraft import AircraftDynamics, AircraftState, load_airframe_parameters_from_yaml
 from pyuavsim.cli import SimConsole
 from pyuavsim.gui import AttitudePosition3DView
 
@@ -10,7 +10,8 @@ params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)
 
 dt = 0.01
-uav = AircraftDynamics(dt, aerosonde_params)
+uav = AircraftDynamics(aerosonde_params)
+state = AircraftState()
 
 gui = AttitudePosition3DView()
 
@@ -27,9 +28,9 @@ while True:
     n = 0.0
 
     u = np.array([fx, fy, fz, l, m, n])
-    state = uav.kinematics_dynamics(uav.state.x, u)
-    uav.state.update(state)
+    x = uav.kinematics_dynamics(state.x, u, dt)
+    state = AircraftState(x=x, x_dot=uav.state_derivatives(x, u), wind=state.wind)
 
-    cli.print_aircraft_state(t, uav.state, style="table")
+    cli.print_aircraft_state(t, state, style="table")
 
-    gui.update(uav.state.x, pause=0.01)
+    gui.update(state.x, pause=0.01)

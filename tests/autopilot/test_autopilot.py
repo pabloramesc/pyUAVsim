@@ -121,5 +121,8 @@ def test_true_state_feedback_and_zero_groundspeed():
     control = autopilot.update(state, FlightCommand(roll=0.1, pitch=0.0), dt=0.01)
     assert np.isfinite(control.delta).all()
     assert autopilot.status.beta == pytest.approx(state.beta)
-    state.x[0] = 100.0
+    x = state.x.copy()
+    x[0] = 100.0
+    new_state = AircraftState(x=x, x_dot=state.x_dot, wind=state.wind, use_quat=state.use_quat)
+    assert new_state.pn == 100.0
     assert autopilot.status.pos_ned[0] == 0.0

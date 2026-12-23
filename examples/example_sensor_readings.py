@@ -9,27 +9,27 @@ params_file = r"config/aerosonde_parameters.yaml"
 aerosonde_params = load_airframe_parameters_from_yaml(params_file)
 
 dt = 0.01
-uav = AircraftDynamics(dt, aerosonde_params, use_quat=True)
-x_trim, delta_trim = uav.trim(Va=25.0, R_orb=100.0, gamma=np.deg2rad(10.0))
+uav = AircraftDynamics(aerosonde_params, use_quat=True)
+state, control = uav.trim(Va=25.0, R_orb=100.0, gamma=np.deg2rad(10.0))
 
 sensors = StandardSensorSystem()
 
 # Create arrays to store simulation data
 sim_steps = int(100 / dt)
 uav_states_size = (
-    len(uav.state.x) + 3
+    len(state.x) + 3
 )  # pn, pe, pd, u, v, w, e0, e1, e2, e3, p, q, r, ax, ay, az
 uav_states = np.zeros((sim_steps, uav_states_size))
 sensor_readings_size = 14  # ax, ay, az, p, q, r, abs pressure, diff pressure, heading, pn, pe, h, Vg, chi
 sensor_readings = np.zeros((sim_steps, sensor_readings_size))
 
 for k in tqdm.tqdm(range(sim_steps)):
-    readings = sensors.update(uav.state, dt)
+    readings = sensors.update(state, dt)
 
-    uav_states[k, :13] = uav.state.x
-    uav_states[k, 13:] = uav.state.body_acceleration
+    uav_states[k, :13] = state.x
+    uav_states[k, 13:] = state.body_acceleration
     sensor_readings[k, :] = readings.as_array()
-    uav.update()
+    state = uav.update(state, control, dt)
 
 # Plotting the results
 import matplotlib.pyplot as plt

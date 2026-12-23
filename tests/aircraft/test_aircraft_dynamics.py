@@ -1,0 +1,71 @@
+"""Test independent aircraft state propagation."""
+
+import pickle
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from pyuavsim.aircraft import (
+    AircraftDynamics,
+    AircraftState,
+    ControlInputs,
+    load_airframe_parameters_from_yaml,
+)
+
+
+@pytest.mark.parametrize("use_quat", [False, True])
+def test_independent_states(use_quat):
+    params_file = Path(__file__).resolve().parents[2] / "config/aerosonde_parameters.yaml"
+    params = load_airframe_parameters_from_yaml(params_file)
+    aircraft = AircraftDynamics(params, use_quat=use_quat)
+    state, control = aircraft.trim(25.0, verbose=False)
+    initial_x = state.x.copy()
+
+    other_x = initial_x.copy()
+    other_x[2] = -1500.0
+    other_state = AircraftState(
+        other_x, wind=np.array([2.0, 1.0, 0.0]), use_quat=use_quat
+    )
+    other_control = ControlInputs(np.array([0.0, 0.0, 0.0, 0.5]))
+
+    first = aircraft.update(state, control, 0.01)
+    other = aircraft.update(other_state, other_control, 0.02)
+    repeated = aircraft.update(state, control, 0.01)
+
+    assert first is not state
+    assert aircraft.use_quat == use_quat
+    np.testing.assert_array_equal(state.x, initial_x)
+    np.testing.assert_array_equal(other_state.x, other_x)
+    np.testing.assert_allclose(first.x, repeated.x)
+    np.testing.assert_allclose(first.x_dot, repeated.x_dot)
+    np.testing.assert_array_equal(other.wind, other_state.wind)
+    assert other.rho < first.rho
+    assert not np.shares_memory(first.x, state.x)
+
+
+def test_state_snapshot_arrays_are_independent():
+    x = np.zeros(13)
+    x[6] = 1.0
+    x_dot = np.zeros(13)
+    wind = np.zeros(3)
+    state = AircraftState(x=x, x_dot=x_dot, wind=wind, use_quat=True)
+
+    x[0] = 100.0
+    x_dot[0] = 5.0
+    wind[0] = 10.0
+    assert state.pn == 0.0
+    assert state.x_dot[0] == 0.0
+    assert state.wind[0] == 0.0
+
+    restored = pickle.loads(pickle.dumps(state))
+    np.testing.assert_array_equal(restored.x, state.x)
+    np.testing.assert_array_equal(restored.x_dot, state.x_dot)
+    np.testing.assert_array_equal(restored.wind, state.wind)
+    restored.x[0] = 50.0
+    assert state.pn == 0.0
+
+    new_state = AircraftState(x=x, x_dot=x_dot, wind=wind, use_quat=state.use_quat)
+    assert new_state.pn == 100.0
+    assert new_state.x_dot[0] == 5.0
+    assert new_state.wind[0] == 10.0
